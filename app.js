@@ -1,0 +1,103 @@
+const supabase = window.supabase.createClient(
+  'https://bkgltvuhciyoyzsfisyr.supabase.co',
+  'sb_publishable_yzIXbMF5cNDJO1CH0_xHmg_lmtCfvlN'
+);
+
+let entries = [];
+let currentUser = null;
+let editingEntry = null;
+const modal = document.querySelector('#modal');
+const authModal = document.querySelector('#auth-modal');
+const currency = value => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(Number(value));
+const dateText = date => new Date(`${date}T12:00:00`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
+
+function updateSummary() {
+  const income = entries.filter(entry => entry.type === 'income').reduce((total, entry) => total + Number(entry.amount), 0);
+  const expenses = entries.filter(entry => entry.type === 'expense').reduce((total, entry) => total + Number(entry.amount), 0);
+  document.querySelector('#income').textContent = currency(income);
+  document.querySelector('#expenses').textContent = currency(expenses);
+  document.querySelector('#saved').textContent = currency(income - expenses);
+  document.querySelector('#balance').textContent = currency(income - expenses);
+}
+
+function render() {
+  const list = document.querySelector('#transaction-list');
+  list.innerHTML = entries.length ? entries.map(entry => `<div class="transaction"><span>${entry.description || entry.category}</span><span>${entry.category}</span><span>${dateText(entry.transaction_date)}</span><span class="amount ${entry.type}">${entry.type === 'income' ? '+' : '−'}${currency(entry.amount)}</span><button class="edit-entry" data-id="${entry.id}" aria-label="Edit ${entry.description || entry.category}">Edit</button></div>`).join('') : '<p class="empty-state">No entries yet. Add your first transaction to get started.</p>';
+  updateSummary();
+}
+
+async function loadTransactions() {
+  if (!currentUser) { entries = []; render(); return; }
+  const { data, error } = await supabase.from('transactions').select('*').order('transaction_date', { ascending: false }).order('created_at', { ascending: false });
+  if (error) { console.error(error); return; }
+  entries = data || [];
+  render();
+}
+
+async function updateSession() {
+  const { data: { session } } = await supabase.auth.getSession();
+  currentUser = session?.user || null;
+  const accountButton = document.querySelector('#open-auth');
+  accountButton.textContent = currentUser ? currentUser.email.slice(0, 2).toUpperCase() : 'Sign in';
+  accountButton.classList.toggle('signed-in', Boolean(currentUser));
+  await loadTransactions();
+}
+
+document.querySelector('#open-modal').onclick = () => {
+  if (!currentUser) { authModal.classList.add('show'); return; }
+  editingEntry = null;
+  document.querySelector('#entry-form').reset();
+  document.querySelector('#entry-form input[name="date"]').value = new Date().toISOString().slice(0, 10);
+  document.querySelector('#entry-form h2').textContent = 'Add an entry';
+  document.querySelector('#entry-form .save').textContent = 'Save entry';
+  modal.classList.add('show');
+};
+document.querySelector('#close-modal').onclick = () => modal.classList.remove('show');
+document.querySelector('#open-auth').onclick = () => currentUser ? supabase.auth.signOut() : authModal.classList.add('show');
+document.querySelector('#close-auth').onclick = () => authModal.classList.remove('show');
+[modal, authModal].forEach(layer => layer.onclick = event => { if (event.target === layer) layer.classList.remove('show'); });
+
+document.querySelector('#entry-form').onsubmit = async event => {
+  event.preventDefault();
+  const form = new FormData(event.target);
+  const payload = { type: form.get('type'), amount: Number(form.get('amount')), category: form.get('category'), transaction_date: form.get('date'), description: form.get('description') || null };
+  const { error } = editingEntry
+    ? await supabase.from('transactions').update(payload).eq('id', editingEntry.id)
+    : await supabase.from('transactions').insert({ ...payload, user_id: currentUser.id });
+  if (error) { alert('Your entry could not be saved. Please try again.'); console.error(error); return; }
+  event.target.reset(); modal.classList.remove('show'); await loadTransactions();
+};
+
+document.querySelector('#transaction-list').onclick = event => {
+  const button = event.target.closest('.edit-entry');
+  if (!button) return;
+  editingEntry = entries.find(entry => entry.id === button.dataset.id);
+  if (!editingEntry) return;
+  const form = document.querySelector('#entry-form');
+  form.elements.type.value = editingEntry.type;
+  form.elements.amount.value = editingEntry.amount;
+  form.elements.category.value = editingEntry.category;
+  form.elements.date.value = editingEntry.transaction_date;
+  form.elements.description.value = editingEntry.description || '';
+  form.querySelector('h2').textContent = 'Edit entry';
+  form.querySelector('.save').textContent = 'Save changes';
+  modal.classList.add('show');
+};
+
+document.querySelector('#auth-form').onsubmit = async event => {
+  event.preventDefault();
+  const form = new FormData(event.target);
+  const message = document.querySelector('#auth-message');
+  message.textContent = 'Checking your account…';
+  const email = form.get('email'); const password = form.get('password');
+  let { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error && error.message.toLowerCase().includes('invalid login')) {
+    ({ data, error } = await supabase.auth.signUp({ email, password }));
+    if (!error && !data.session) { message.textContent = 'Check your email to confirm your account, then sign in.'; return; }
+  }
+  if (error) { message.textContent = error.message; return; }
+  event.target.reset(); authModal.classList.remove('show'); await updateSession();
+};
+
+supabase.auth.onAuthStateChange(() => { updateSession(); });
+updateSession();
