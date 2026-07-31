@@ -6,10 +6,12 @@ const supabase = window.supabase.createClient(
 let entries = [];
 let currentUser = null;
 let editingEntry = null;
+let passwordRecovery = false;
 const modal = document.querySelector('#modal');
 const authModal = document.querySelector('#auth-modal');
 const currency = value => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(Number(value));
 const dateText = date => new Date(`${date}T12:00:00`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
+const escapeHtml = value => String(value).replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[character]);
 
 function updateSummary() {
   const income = entries.filter(entry => entry.type === 'income').reduce((total, entry) => total + Number(entry.amount), 0);
@@ -20,9 +22,26 @@ function updateSummary() {
   document.querySelector('#balance').textContent = currency(income - expenses);
 }
 
+function resetAuthForm() {
+  passwordRecovery = false;
+  const form = document.querySelector('#auth-form');
+  form.reset();
+  form.querySelector('#auth-title').textContent = 'Sign in';
+  form.querySelector('#email-field').hidden = false;
+  form.elements.email.required = true;
+  form.querySelector('.auth-secondary').hidden = false;
+  form.querySelector('.auth-link').hidden = false;
+  form.querySelector('.save').textContent = 'Sign in';
+  document.querySelector('#auth-message').textContent = '';
+}
+
 function render() {
   const list = document.querySelector('#transaction-list');
-  list.innerHTML = entries.length ? entries.map(entry => `<div class="transaction"><span>${entry.description || entry.category}</span><span>${entry.category}</span><span>${dateText(entry.transaction_date)}</span><span class="amount ${entry.type}">${entry.type === 'income' ? '+' : '−'}${currency(entry.amount)}</span><button class="edit-entry" data-id="${entry.id}" aria-label="Edit ${entry.description || entry.category}">Edit</button></div>`).join('') : '<p class="empty-state">No entries yet. Add your first transaction to get started.</p>';
+  list.innerHTML = entries.length ? entries.map(entry => {
+    const description = escapeHtml(entry.description || entry.category);
+    const category = escapeHtml(entry.category);
+    return `<div class="transaction"><span>${description}</span><span>${category}</span><span>${dateText(entry.transaction_date)}</span><span class="amount ${entry.type}">${entry.type === 'income' ? '+' : '−'}${currency(entry.amount)}</span><button class="edit-entry" data-id="${entry.id}" aria-label="Edit ${description}">Edit</button></div>`;
+  }).join('') : '<p class="empty-state">No entries yet. Add your first transaction to get started.</p>';
   updateSummary();
 }
 
@@ -53,9 +72,17 @@ document.querySelector('#open-modal').onclick = () => {
   modal.classList.add('show');
 };
 document.querySelector('#close-modal').onclick = () => modal.classList.remove('show');
-document.querySelector('#open-auth').onclick = () => currentUser ? supabase.auth.signOut() : authModal.classList.add('show');
-document.querySelector('#close-auth').onclick = () => authModal.classList.remove('show');
-[modal, authModal].forEach(layer => layer.onclick = event => { if (event.target === layer) layer.classList.remove('show'); });
+document.querySelector('#open-auth').onclick = () => {
+  if (currentUser) { supabase.auth.signOut(); return; }
+  resetAuthForm();
+  authModal.classList.add('show');
+};
+document.querySelector('#close-auth').onclick = () => { resetAuthForm(); authModal.classList.remove('show'); };
+[modal, authModal].forEach(layer => layer.onclick = event => {
+  if (event.target !== layer) return;
+  if (layer === authModal) resetAuthForm();
+  layer.classList.remove('show');
+});
 
 document.querySelector('#entry-form').onsubmit = async event => {
   event.preventDefault();
@@ -88,16 +115,47 @@ document.querySelector('#auth-form').onsubmit = async event => {
   event.preventDefault();
   const form = new FormData(event.target);
   const message = document.querySelector('#auth-message');
-  message.textContent = 'Checking your account…';
-  const email = form.get('email'); const password = form.get('password');
-  let { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error && error.message.toLowerCase().includes('invalid login')) {
-    ({ data, error } = await supabase.auth.signUp({ email, password }));
-    if (!error && !data.session) { message.textContent = 'Check your email to confirm your account, then sign in.'; return; }
+  const action = event.submitter?.value || 'sign-in';
+  const email = form.get('email');
+  const password = form.get('password');
+  if (passwordRecovery) {
+    if (!password) { message.textContent = 'Enter a new password to continue.'; return; }
+    message.textContent = 'Updating your password…';
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) { message.textContent = error.message; return; }
+    resetAuthForm();
+    authModal.classList.remove('show');
+    await updateSession();
+    return;
   }
+  if (action === 'reset-password') {
+    message.textContent = 'Sending password-reset email…';
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    message.textContent = error ? error.message : 'If an account exists for that email, a reset link is on its way.';
+    return;
+  }
+  if (!password) { message.textContent = 'Enter your password to continue.'; return; }
+  message.textContent = action === 'sign-up' ? 'Creating your account…' : 'Signing you in…';
+  const { data, error } = action === 'sign-up'
+    ? await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } })
+    : await supabase.auth.signInWithPassword({ email, password });
   if (error) { message.textContent = error.message; return; }
+  if (action === 'sign-up' && !data.session) { message.textContent = 'Check your email to confirm your account, then sign in.'; return; }
   event.target.reset(); authModal.classList.remove('show'); await updateSession();
 };
 
-supabase.auth.onAuthStateChange(() => { updateSession(); });
+supabase.auth.onAuthStateChange(event => {
+  if (event === 'PASSWORD_RECOVERY') {
+    passwordRecovery = true;
+    document.querySelector('#auth-title').textContent = 'Choose a new password';
+    document.querySelector('#email-field').hidden = true;
+    document.querySelector('#auth-form').elements.email.required = false;
+    document.querySelector('.auth-secondary').hidden = true;
+    document.querySelector('.auth-link').hidden = true;
+    document.querySelector('#auth-form .save').textContent = 'Update password';
+    document.querySelector('#auth-message').textContent = 'Choose a strong new password for your account.';
+    authModal.classList.add('show');
+  }
+  updateSession();
+});
 updateSession();
