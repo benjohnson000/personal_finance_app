@@ -57,6 +57,36 @@ function updateSummary() {
   document.querySelector('#balance').textContent = currency(income - expenses);
 }
 
+function renderExpenseBreakdown() {
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - 30);
+  const cutoffDate = cutoff.toISOString().slice(0, 10);
+  const totals = entries.filter(entry => entry.type === 'expense' && entry.transaction_date >= cutoffDate).reduce((byCategory, entry) => {
+    byCategory[entry.category] = (byCategory[entry.category] || 0) + Number(entry.amount);
+    return byCategory;
+  }, {});
+  const items = Object.entries(totals).sort(([, left], [, right]) => right - left);
+  const total = items.reduce((sum, [, amount]) => sum + amount, 0);
+  const donut = document.querySelector('#expense-donut');
+  const legend = document.querySelector('#expense-legend');
+  document.querySelector('#expense-donut-total').textContent = currency(total);
+  if (!total) {
+    donut.style.background = '#edf0ec';
+    legend.innerHTML = '<p class="empty-state">No expenses in the last 30 days.</p>';
+    return;
+  }
+  const colours = ['#4b9b68', '#aadf8d', '#f2b05d', '#ee8069', '#8fa7d6', '#b58ac7', '#89c8c2'];
+  let start = 0;
+  const segments = items.map(([, amount], index) => {
+    const end = start + (amount / total) * 100;
+    const segment = `${colours[index % colours.length]} ${start}% ${end}%`;
+    start = end;
+    return segment;
+  });
+  donut.style.background = `conic-gradient(${segments.join(', ')})`;
+  legend.innerHTML = items.map(([category, amount], index) => `<p><i style="background:${colours[index % colours.length]}"></i>${escapeHtml(category)} <b>${currency(amount)}</b></p>`).join('');
+}
+
 function resetAuthForm() {
   passwordRecovery = false;
   const form = document.querySelector('#auth-form');
@@ -105,6 +135,7 @@ function render() {
     return `<div class="transaction"><span>${description}</span><span>${category}</span><span>${dateText(entry.transaction_date)}</span><span class="amount ${entry.type}">${entry.type === 'income' ? '+' : '−'}${currency(entry.amount)}</span><button class="edit-entry" data-id="${entry.id}" aria-label="Edit ${description}">Edit</button></div>`;
   }).join('') : '<p class="empty-state">No entries yet. Add your first transaction to get started.</p>';
   updateSummary();
+  renderExpenseBreakdown();
 }
 
 async function loadTransactions() {
