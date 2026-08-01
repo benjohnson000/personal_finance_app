@@ -1,4 +1,4 @@
-const supabase = window.supabase.createClient(
+const supabaseClient = window.supabase.createClient(
   'https://bkgltvuhciyoyzsfisyr.supabase.co',
   'sb_publishable_yzIXbMF5cNDJO1CH0_xHmg_lmtCfvlN'
 );
@@ -47,14 +47,14 @@ function render() {
 
 async function loadTransactions() {
   if (!currentUser) { entries = []; render(); return; }
-  const { data, error } = await supabase.from('transactions').select('*').order('transaction_date', { ascending: false }).order('created_at', { ascending: false });
+  const { data, error } = await supabaseClient.from('transactions').select('*').order('transaction_date', { ascending: false }).order('created_at', { ascending: false });
   if (error) { console.error(error); return; }
   entries = data || [];
   render();
 }
 
 async function updateSession() {
-  const { data: { session } } = await supabase.auth.getSession();
+  const { data: { session } } = await supabaseClient.auth.getSession();
   currentUser = session?.user || null;
   const accountButton = document.querySelector('#open-auth');
   accountButton.textContent = currentUser ? currentUser.email.slice(0, 2).toUpperCase() : 'Sign in';
@@ -73,7 +73,7 @@ document.querySelector('#open-modal').onclick = () => {
 };
 document.querySelector('#close-modal').onclick = () => modal.classList.remove('show');
 document.querySelector('#open-auth').onclick = () => {
-  if (currentUser) { supabase.auth.signOut(); return; }
+  if (currentUser) { supabaseClient.auth.signOut(); return; }
   resetAuthForm();
   authModal.classList.add('show');
 };
@@ -89,8 +89,8 @@ document.querySelector('#entry-form').onsubmit = async event => {
   const form = new FormData(event.target);
   const payload = { type: form.get('type'), amount: Number(form.get('amount')), category: form.get('category'), transaction_date: form.get('date'), description: form.get('description') || null };
   const { error } = editingEntry
-    ? await supabase.from('transactions').update(payload).eq('id', editingEntry.id)
-    : await supabase.from('transactions').insert({ ...payload, user_id: currentUser.id });
+    ? await supabaseClient.from('transactions').update(payload).eq('id', editingEntry.id)
+    : await supabaseClient.from('transactions').insert({ ...payload, user_id: currentUser.id });
   if (error) { alert('Your entry could not be saved. Please try again.'); console.error(error); return; }
   event.target.reset(); modal.classList.remove('show'); await loadTransactions();
 };
@@ -121,7 +121,7 @@ document.querySelector('#auth-form').onsubmit = async event => {
   if (passwordRecovery) {
     if (!password) { message.textContent = 'Enter a new password to continue.'; return; }
     message.textContent = 'Updating your password…';
-    const { error } = await supabase.auth.updateUser({ password });
+    const { error } = await supabaseClient.auth.updateUser({ password });
     if (error) { message.textContent = error.message; return; }
     resetAuthForm();
     authModal.classList.remove('show');
@@ -130,21 +130,21 @@ document.querySelector('#auth-form').onsubmit = async event => {
   }
   if (action === 'reset-password') {
     message.textContent = 'Sending password-reset email…';
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
     message.textContent = error ? error.message : 'If an account exists for that email, a reset link is on its way.';
     return;
   }
   if (!password) { message.textContent = 'Enter your password to continue.'; return; }
   message.textContent = action === 'sign-up' ? 'Creating your account…' : 'Signing you in…';
   const { data, error } = action === 'sign-up'
-    ? await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } })
-    : await supabase.auth.signInWithPassword({ email, password });
+    ? await supabaseClient.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } })
+    : await supabaseClient.auth.signInWithPassword({ email, password });
   if (error) { message.textContent = error.message; return; }
   if (action === 'sign-up' && !data.session) { message.textContent = 'Check your email to confirm your account, then sign in.'; return; }
   event.target.reset(); authModal.classList.remove('show'); await updateSession();
 };
 
-supabase.auth.onAuthStateChange(event => {
+supabaseClient.auth.onAuthStateChange(event => {
   if (event === 'PASSWORD_RECOVERY') {
     passwordRecovery = true;
     document.querySelector('#auth-title').textContent = 'Choose a new password';
