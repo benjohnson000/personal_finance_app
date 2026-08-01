@@ -99,7 +99,7 @@ function renderExpenseBreakdown() {
     return segment;
   });
   donut.style.background = `conic-gradient(${segments.join(', ')})`;
-  legend.innerHTML = items.map(([category, amount], index) => `<p><i style="background:${colours[index % colours.length]}"></i>${escapeHtml(category)} <b>${currency(amount)}</b></p>`).join('');
+  legend.innerHTML = items.map(([category, amount], index) => `<p><i style="background:${colours[index % colours.length]}"></i>${escapeHtml(category)} <b>${currency(amount)} (${Math.round((amount / total) * 100)}%)</b></p>`).join('');
 }
 
 function resetAuthForm() {
