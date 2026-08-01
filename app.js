@@ -103,8 +103,9 @@ function resetAuthForm() {
 function renderCategoryOptions(selectedCategory) {
   const select = document.querySelector('#entry-form select[name="category"]');
   const selected = selectedCategory || select.value;
-  select.innerHTML = categories.map(category => `<option value="${escapeHtml(category.name)}">${escapeHtml(category.name)}</option>`).join('');
-  if (selected && categories.some(category => category.name === selected)) select.value = selected;
+  const hasSelection = selected && categories.some(category => category.name === selected);
+  select.innerHTML = `<option value="" disabled selected>Choose category</option>${categories.map(category => `<option value="${escapeHtml(category.name)}">${escapeHtml(category.name)}</option>`).join('')}`;
+  if (hasSelection) select.value = selected;
 }
 
 function renderCategories() {
