@@ -133,6 +133,7 @@ document.querySelector('#open-modal').onclick = () => {
   document.querySelector('#entry-form input[name="date"]').value = new Date().toISOString().slice(0, 10);
   document.querySelector('#entry-form h2').textContent = 'Add an entry';
   document.querySelector('#entry-form .save').textContent = 'Save entry';
+  document.querySelector('#delete-entry').hidden = true;
   modal.classList.add('show');
 };
 document.querySelector('#close-modal').onclick = () => modal.classList.remove('show');
@@ -176,7 +177,17 @@ document.querySelector('#transaction-list').onclick = event => {
   form.elements.description.value = editingEntry.description || '';
   form.querySelector('h2').textContent = 'Edit entry';
   form.querySelector('.save').textContent = 'Save changes';
+  document.querySelector('#delete-entry').hidden = false;
   modal.classList.add('show');
+};
+
+document.querySelector('#delete-entry').onclick = async () => {
+  if (!editingEntry || !confirm('Delete this entry permanently?')) return;
+  const { error } = await supabaseClient.from('transactions').delete().eq('id', editingEntry.id);
+  if (error) { alert('Your entry could not be deleted. Please try again.'); console.error(error); return; }
+  editingEntry = null;
+  modal.classList.remove('show');
+  await loadTransactions();
 };
 
 document.querySelector('#auth-form').onsubmit = async event => {
