@@ -14,6 +14,12 @@ const authModal = document.querySelector('#auth-modal');
 const settingsModal = document.querySelector('#settings-modal');
 const defaultCategories = ['Food', 'Rent & home', 'Car', 'Entertainment', 'Shopping', 'Paycheque', 'Other'];
 const periodLabels = { '1D': 'today', '7D': 'last 7 days', '30D': 'last 30 days', YTD: 'year to date', '1YR': 'last year', ALL: 'all time' };
+
+function setDarkMode(enabled) {
+  document.body.classList.toggle('dark-mode', enabled);
+  document.querySelector('#dark-mode-toggle').checked = enabled;
+  localStorage.setItem('ledgerly-dark-mode', String(enabled));
+}
 const currency = value => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(Number(value));
 const dateText = date => new Date(`${date}T12:00:00`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
 const escapeHtml = value => String(value).replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[character]);
@@ -245,6 +251,7 @@ document.querySelector('#open-modal').onclick = () => {
 document.querySelector('#close-modal').onclick = () => modal.classList.remove('show');
 document.querySelector('#open-settings').onclick = () => { document.querySelector('#category-message').textContent = ''; settingsModal.classList.add('show'); };
 document.querySelector('#close-settings').onclick = () => settingsModal.classList.remove('show');
+document.querySelector('#dark-mode-toggle').onchange = event => setDarkMode(event.target.checked);
 document.querySelector('#open-auth').onclick = () => {
   if (currentUser) { supabaseClient.auth.signOut(); return; }
   resetAuthForm();
@@ -382,4 +389,5 @@ supabaseClient.auth.onAuthStateChange(event => {
   }
   updateSession();
 });
+setDarkMode(localStorage.getItem('ledgerly-dark-mode') === 'true');
 updateSession();
