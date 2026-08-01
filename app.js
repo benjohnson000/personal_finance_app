@@ -4,11 +4,14 @@ const supabaseClient = window.supabase.createClient(
 );
 
 let entries = [];
+let categories = [];
 let currentUser = null;
 let editingEntry = null;
 let passwordRecovery = false;
 const modal = document.querySelector('#modal');
 const authModal = document.querySelector('#auth-modal');
+const settingsModal = document.querySelector('#settings-modal');
+const defaultCategories = ['Food', 'Rent & home', 'Car', 'Entertainment', 'Shopping', 'Paycheque', 'Other'];
 const currency = value => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(Number(value));
 const dateText = date => new Date(`${date}T12:00:00`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
 const escapeHtml = value => String(value).replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[character]);
@@ -35,6 +38,33 @@ function resetAuthForm() {
   document.querySelector('#auth-message').textContent = '';
 }
 
+function renderCategoryOptions(selectedCategory) {
+  const select = document.querySelector('#entry-form select[name="category"]');
+  const selected = selectedCategory || select.value;
+  select.innerHTML = categories.map(category => `<option value="${escapeHtml(category.name)}">${escapeHtml(category.name)}</option>`).join('');
+  if (selected && categories.some(category => category.name === selected)) select.value = selected;
+}
+
+function renderCategories() {
+  const list = document.querySelector('#category-list');
+  list.innerHTML = categories.map(category => `<div class="category-row"><input data-id="${category.id}" value="${escapeHtml(category.name)}" maxlength="40" aria-label="Category name" /><button type="button" class="save-category" data-id="${category.id}">Save</button><button type="button" class="remove-category" data-id="${category.id}">Remove</button></div>`).join('');
+  renderCategoryOptions();
+}
+
+async function loadCategories() {
+  if (!currentUser) { categories = []; renderCategories(); return; }
+  let { data, error } = await supabaseClient.from('categories').select('*').order('name');
+  if (error) { console.error(error); return; }
+  if (!data.length) {
+    const seeded = await supabaseClient.from('categories').insert(defaultCategories.map(name => ({ user_id: currentUser.id, name })));
+    if (seeded.error) { console.error(seeded.error); return; }
+    ({ data, error } = await supabaseClient.from('categories').select('*').order('name'));
+    if (error) { console.error(error); return; }
+  }
+  categories = data || [];
+  renderCategories();
+}
+
 function render() {
   const list = document.querySelector('#transaction-list');
   list.innerHTML = entries.length ? entries.map(entry => {
@@ -59,6 +89,8 @@ async function updateSession() {
   const accountButton = document.querySelector('#open-auth');
   accountButton.textContent = currentUser ? currentUser.email.slice(0, 2).toUpperCase() : 'Sign in';
   accountButton.classList.toggle('signed-in', Boolean(currentUser));
+  document.querySelector('#open-settings').hidden = !currentUser;
+  await loadCategories();
   await loadTransactions();
 }
 
@@ -72,13 +104,15 @@ document.querySelector('#open-modal').onclick = () => {
   modal.classList.add('show');
 };
 document.querySelector('#close-modal').onclick = () => modal.classList.remove('show');
+document.querySelector('#open-settings').onclick = () => { document.querySelector('#category-message').textContent = ''; settingsModal.classList.add('show'); };
+document.querySelector('#close-settings').onclick = () => settingsModal.classList.remove('show');
 document.querySelector('#open-auth').onclick = () => {
   if (currentUser) { supabaseClient.auth.signOut(); return; }
   resetAuthForm();
   authModal.classList.add('show');
 };
 document.querySelector('#close-auth').onclick = () => { resetAuthForm(); authModal.classList.remove('show'); };
-[modal, authModal].forEach(layer => layer.onclick = event => {
+[modal, authModal, settingsModal].forEach(layer => layer.onclick = event => {
   if (event.target !== layer) return;
   if (layer === authModal) resetAuthForm();
   layer.classList.remove('show');
@@ -142,6 +176,36 @@ document.querySelector('#auth-form').onsubmit = async event => {
   if (error) { message.textContent = error.message; return; }
   if (action === 'sign-up' && !data.session) { message.textContent = 'Check your email to confirm your account, then sign in.'; return; }
   event.target.reset(); authModal.classList.remove('show'); await updateSession();
+};
+
+document.querySelector('#category-form').onsubmit = async event => {
+  event.preventDefault();
+  const input = event.target.elements['category-name'];
+  const name = input.value.trim();
+  const message = document.querySelector('#category-message');
+  const { error } = await supabaseClient.from('categories').insert({ user_id: currentUser.id, name });
+  if (error) { message.textContent = error.code === '23505' ? 'That category already exists.' : error.message; return; }
+  input.value = ''; message.textContent = ''; await loadCategories();
+};
+
+document.querySelector('#category-list').onclick = async event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const id = button.dataset.id;
+  const message = document.querySelector('#category-message');
+  if (button.classList.contains('remove-category')) {
+    if (categories.length === 1) { message.textContent = 'Keep at least one category.'; return; }
+    const { error } = await supabaseClient.from('categories').delete().eq('id', id);
+    if (error) { message.textContent = error.message; return; }
+  }
+  if (button.classList.contains('save-category')) {
+    const input = document.querySelector(`#category-list input[data-id="${id}"]`);
+    const name = input.value.trim();
+    if (!name) { message.textContent = 'A category name is required.'; return; }
+    const { error } = await supabaseClient.from('categories').update({ name }).eq('id', id);
+    if (error) { message.textContent = error.code === '23505' ? 'That category already exists.' : error.message; return; }
+  }
+  message.textContent = ''; await loadCategories();
 };
 
 supabaseClient.auth.onAuthStateChange(event => {
