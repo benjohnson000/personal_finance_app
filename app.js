@@ -50,8 +50,8 @@ function calculateAmount(expression) {
   return Math.round((result + Number.EPSILON) * 100) / 100;
 }
 
-function entriesInSelectedPeriod() {
-  if (selectedPeriod === 'ALL') return entries;
+function selectedPeriodStart() {
+  if (selectedPeriod === 'ALL') return null;
   const start = new Date();
   start.setHours(12, 0, 0, 0);
   if (selectedPeriod === '1D') start.setDate(start.getDate());
@@ -59,8 +59,12 @@ function entriesInSelectedPeriod() {
   if (selectedPeriod === '30D') start.setDate(start.getDate() - 29);
   if (selectedPeriod === '1YR') start.setDate(start.getDate() - 364);
   if (selectedPeriod === 'YTD') start.setMonth(0, 1);
-  const startDate = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
-  return entries.filter(entry => entry.transaction_date >= startDate);
+  return `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
+}
+
+function entriesInSelectedPeriod() {
+  const startDate = selectedPeriodStart();
+  return startDate ? entries.filter(entry => entry.transaction_date >= startDate) : entries;
 }
 
 function updateSummary() {
@@ -100,6 +104,48 @@ function renderExpenseBreakdown() {
   });
   donut.style.background = `conic-gradient(${segments.join(', ')})`;
   legend.innerHTML = items.map(([category, amount], index) => `<p><i style="background:${colours[index % colours.length]}"></i>${escapeHtml(category)} <b>${currency(amount)} (${Math.round((amount / total) * 100)}%)</b></p>`).join('');
+}
+
+function renderCashFlowChart() {
+  const periodEntries = [...entriesInSelectedPeriod()].sort((left, right) => left.transaction_date.localeCompare(right.transaction_date));
+  const total = periodEntries.reduce((sum, entry) => sum + (entry.type === 'income' ? Number(entry.amount) : -Number(entry.amount)), 0);
+  const line = document.querySelector('#cash-flow-line');
+  const area = document.querySelector('#cash-flow-area');
+  const empty = document.querySelector('#cash-flow-empty');
+  document.querySelector('#cash-flow-total').textContent = currency(total);
+  if (!periodEntries.length) {
+    line.setAttribute('points', '20,80 580,80');
+    area.setAttribute('d', 'M20,80 L580,80 L580,140 L20,140 Z');
+    empty.hidden = false;
+    document.querySelector('#cash-flow-start').textContent = '';
+    document.querySelector('#cash-flow-end').textContent = '';
+    return;
+  }
+  empty.hidden = true;
+  const dailyTotals = periodEntries.reduce((byDate, entry) => {
+    byDate[entry.transaction_date] = (byDate[entry.transaction_date] || 0) + (entry.type === 'income' ? Number(entry.amount) : -Number(entry.amount));
+    return byDate;
+  }, {});
+  const dates = Object.keys(dailyTotals).sort();
+  const startDate = selectedPeriodStart() || dates[0];
+  const points = [{ date: startDate, value: 0 }];
+  let cumulative = 0;
+  dates.forEach(date => { cumulative += dailyTotals[date]; points.push({ date, value: cumulative }); });
+  const values = points.map(point => point.value);
+  const low = Math.min(...values, 0);
+  const high = Math.max(...values, 0);
+  const spread = high - low || 1;
+  const coordinates = points.map((point, index) => {
+    const x = 20 + (560 * index) / Math.max(points.length - 1, 1);
+    const y = 130 - ((point.value - low) / spread) * 100;
+    return { x, y };
+  });
+  const pointString = coordinates.map(point => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
+  line.setAttribute('points', pointString);
+  area.setAttribute('d', `M${coordinates[0].x.toFixed(1)},140 L${pointString.replaceAll(' ', ' L')} L${coordinates[coordinates.length - 1].x.toFixed(1)},140 Z`);
+  const formatDate = date => new Date(`${date}T12:00:00`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: selectedPeriod === 'ALL' ? 'numeric' : undefined });
+  document.querySelector('#cash-flow-start').textContent = formatDate(startDate);
+  document.querySelector('#cash-flow-end').textContent = formatDate(dates[dates.length - 1]);
 }
 
 function resetAuthForm() {
@@ -164,6 +210,7 @@ function render() {
   }).join('') : `<p class="empty-state">${selectedCategory ? 'No transactions in this category yet.' : 'No entries yet. Add your first transaction to get started.'}</p>`;
   updateSummary();
   renderExpenseBreakdown();
+  renderCashFlowChart();
 }
 
 async function loadTransactions() {
