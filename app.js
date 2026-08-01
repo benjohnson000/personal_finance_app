@@ -8,10 +8,12 @@ let categories = [];
 let currentUser = null;
 let editingEntry = null;
 let passwordRecovery = false;
+let selectedPeriod = '30D';
 const modal = document.querySelector('#modal');
 const authModal = document.querySelector('#auth-modal');
 const settingsModal = document.querySelector('#settings-modal');
 const defaultCategories = ['Food', 'Rent & home', 'Car', 'Entertainment', 'Shopping', 'Paycheque', 'Other'];
+const periodLabels = { '1D': 'today', '7D': 'last 7 days', '30D': 'last 30 days', YTD: 'year to date', '1YR': 'last year', ALL: 'all time' };
 const currency = value => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(Number(value));
 const dateText = date => new Date(`${date}T12:00:00`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
 const escapeHtml = value => String(value).replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[character]);
@@ -48,20 +50,33 @@ function calculateAmount(expression) {
   return Math.round((result + Number.EPSILON) * 100) / 100;
 }
 
+function entriesInSelectedPeriod() {
+  if (selectedPeriod === 'ALL') return entries;
+  const start = new Date();
+  start.setHours(12, 0, 0, 0);
+  if (selectedPeriod === '1D') start.setDate(start.getDate());
+  if (selectedPeriod === '7D') start.setDate(start.getDate() - 6);
+  if (selectedPeriod === '30D') start.setDate(start.getDate() - 29);
+  if (selectedPeriod === '1YR') start.setDate(start.getDate() - 364);
+  if (selectedPeriod === 'YTD') start.setMonth(0, 1);
+  const startDate = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
+  return entries.filter(entry => entry.transaction_date >= startDate);
+}
+
 function updateSummary() {
-  const income = entries.filter(entry => entry.type === 'income').reduce((total, entry) => total + Number(entry.amount), 0);
-  const expenses = entries.filter(entry => entry.type === 'expense').reduce((total, entry) => total + Number(entry.amount), 0);
+  const periodEntries = entriesInSelectedPeriod();
+  const income = periodEntries.filter(entry => entry.type === 'income').reduce((total, entry) => total + Number(entry.amount), 0);
+  const expenses = periodEntries.filter(entry => entry.type === 'expense').reduce((total, entry) => total + Number(entry.amount), 0);
   document.querySelector('#income').textContent = currency(income);
   document.querySelector('#expenses').textContent = currency(expenses);
   document.querySelector('#saved').textContent = currency(income - expenses);
   document.querySelector('#balance').textContent = currency(income - expenses);
+  document.querySelector('#balance-label').textContent = `Net change · ${periodLabels[selectedPeriod]}`;
+  document.querySelector('#expense-period-label').textContent = periodLabels[selectedPeriod].toUpperCase();
 }
 
 function renderExpenseBreakdown() {
-  const cutoff = new Date();
-  cutoff.setDate(cutoff.getDate() - 30);
-  const cutoffDate = cutoff.toISOString().slice(0, 10);
-  const totals = entries.filter(entry => entry.type === 'expense' && entry.transaction_date >= cutoffDate).reduce((byCategory, entry) => {
+  const totals = entriesInSelectedPeriod().filter(entry => entry.type === 'expense').reduce((byCategory, entry) => {
     byCategory[entry.category] = (byCategory[entry.category] || 0) + Number(entry.amount);
     return byCategory;
   }, {});
@@ -72,7 +87,7 @@ function renderExpenseBreakdown() {
   document.querySelector('#expense-donut-total').textContent = currency(total);
   if (!total) {
     donut.style.background = '#edf0ec';
-    legend.innerHTML = '<p class="empty-state">No expenses in the last 30 days.</p>';
+    legend.innerHTML = '<p class="empty-state">No expenses in this period.</p>';
     return;
   }
   const colours = ['#4b9b68', '#aadf8d', '#f2b05d', '#ee8069', '#8fa7d6', '#b58ac7', '#89c8c2'];
@@ -226,6 +241,13 @@ document.querySelector('#transaction-list').onclick = event => {
 };
 
 document.querySelector('#transaction-category-filter').onchange = render;
+document.querySelector('.period-selector').onclick = event => {
+  const button = event.target.closest('button[data-period]');
+  if (!button) return;
+  selectedPeriod = button.dataset.period;
+  document.querySelectorAll('.period-selector button').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+  render();
+};
 
 document.querySelector('#delete-entry').onclick = async () => {
   if (!editingEntry || !confirm('Delete this entry permanently?')) return;
