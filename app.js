@@ -108,10 +108,19 @@ function renderCategoryOptions(selectedCategory) {
   if (hasSelection) select.value = selected;
 }
 
+function renderCategoryFilter() {
+  const select = document.querySelector('#transaction-category-filter');
+  const selected = select.value;
+  const names = [...new Set([...categories.map(category => category.name), ...entries.map(entry => entry.category)])].sort();
+  select.innerHTML = `<option value="">All categories</option>${names.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('')}`;
+  if (names.includes(selected)) select.value = selected;
+}
+
 function renderCategories() {
   const list = document.querySelector('#category-list');
   list.innerHTML = categories.map(category => `<div class="category-row"><input data-id="${category.id}" value="${escapeHtml(category.name)}" maxlength="40" aria-label="Category name" /><button type="button" class="save-category" data-id="${category.id}">Save</button><button type="button" class="remove-category" data-id="${category.id}">Remove</button></div>`).join('');
   renderCategoryOptions();
+  renderCategoryFilter();
 }
 
 async function loadCategories() {
@@ -130,11 +139,14 @@ async function loadCategories() {
 
 function render() {
   const list = document.querySelector('#transaction-list');
-  list.innerHTML = entries.length ? entries.map(entry => {
+  renderCategoryFilter();
+  const selectedCategory = document.querySelector('#transaction-category-filter').value;
+  const visibleEntries = selectedCategory ? entries.filter(entry => entry.category === selectedCategory) : entries;
+  list.innerHTML = visibleEntries.length ? visibleEntries.map(entry => {
     const description = escapeHtml(entry.description || entry.category);
     const category = escapeHtml(entry.category);
     return `<div class="transaction"><span>${description}</span><span>${category}</span><span>${dateText(entry.transaction_date)}</span><span class="amount ${entry.type}">${entry.type === 'income' ? '+' : '−'}${currency(entry.amount)}</span><button class="edit-entry" data-id="${entry.id}" aria-label="Edit ${description}">Edit</button></div>`;
-  }).join('') : '<p class="empty-state">No entries yet. Add your first transaction to get started.</p>';
+  }).join('') : `<p class="empty-state">${selectedCategory ? 'No transactions in this category yet.' : 'No entries yet. Add your first transaction to get started.'}</p>`;
   updateSummary();
   renderExpenseBreakdown();
 }
@@ -212,6 +224,8 @@ document.querySelector('#transaction-list').onclick = event => {
   document.querySelector('#delete-entry').hidden = false;
   modal.classList.add('show');
 };
+
+document.querySelector('#transaction-category-filter').onchange = render;
 
 document.querySelector('#delete-entry').onclick = async () => {
   if (!editingEntry || !confirm('Delete this entry permanently?')) return;
