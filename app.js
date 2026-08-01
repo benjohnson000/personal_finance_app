@@ -16,6 +16,38 @@ const currency = value => new Intl.NumberFormat('en-CA', { style: 'currency', cu
 const dateText = date => new Date(`${date}T12:00:00`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
 const escapeHtml = value => String(value).replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[character]);
 
+function calculateAmount(expression) {
+  const input = expression.replace(/\s/g, '');
+  let position = 0;
+  const readNumber = () => {
+    const match = input.slice(position).match(/^(?:\d+(?:\.\d*)?|\.\d+)/);
+    if (!match) throw new Error('Enter a valid amount or equation.');
+    position += match[0].length;
+    return Number(match[0]);
+  };
+  const primary = () => {
+    if (input[position] === '(') { position += 1; const value = addSubtract(); if (input[position++] !== ')') throw new Error('Check the parentheses in your equation.'); return value; }
+    return readNumber();
+  };
+  const multiplyDivide = () => {
+    let value = primary();
+    while ('*/'.includes(input[position])) {
+      const operator = input[position++]; const right = primary();
+      if (operator === '/' && right === 0) throw new Error('You cannot divide by zero.');
+      value = operator === '*' ? value * right : value / right;
+    }
+    return value;
+  };
+  const addSubtract = () => {
+    let value = multiplyDivide();
+    while ('+-'.includes(input[position])) { const operator = input[position++]; const right = multiplyDivide(); value = operator === '+' ? value + right : value - right; }
+    return value;
+  };
+  const result = addSubtract();
+  if (position !== input.length || !Number.isFinite(result) || result <= 0) throw new Error('Your final amount must be greater than zero.');
+  return Math.round((result + Number.EPSILON) * 100) / 100;
+}
+
 function updateSummary() {
   const income = entries.filter(entry => entry.type === 'income').reduce((total, entry) => total + Number(entry.amount), 0);
   const expenses = entries.filter(entry => entry.type === 'expense').reduce((total, entry) => total + Number(entry.amount), 0);
@@ -121,7 +153,9 @@ document.querySelector('#close-auth').onclick = () => { resetAuthForm(); authMod
 document.querySelector('#entry-form').onsubmit = async event => {
   event.preventDefault();
   const form = new FormData(event.target);
-  const payload = { type: form.get('type'), amount: Number(form.get('amount')), category: form.get('category'), transaction_date: form.get('date'), description: form.get('description') || null };
+  let amount;
+  try { amount = calculateAmount(form.get('amount')); } catch (error) { alert(error.message); return; }
+  const payload = { type: form.get('type'), amount, category: form.get('category'), transaction_date: form.get('date'), description: form.get('description') || null };
   const { error } = editingEntry
     ? await supabaseClient.from('transactions').update(payload).eq('id', editingEntry.id)
     : await supabaseClient.from('transactions').insert({ ...payload, user_id: currentUser.id });
