@@ -206,8 +206,14 @@ function renderMonthlyCashFlowBars() {
     expenses: entries.filter(entry => entry.type === 'expense' && entry.transaction_date.startsWith(month.key)).reduce((sum, entry) => sum + Number(entry.amount), 0)
   }));
   const maximum = Math.max(...monthlyValues.flatMap(month => [month.income, month.expenses]), 1);
+  const targetStep = maximum / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(targetStep));
+  const step = [1, 2, 2.5, 5, 10].find(value => value * magnitude >= targetStep) * magnitude;
+  const scaleMaximum = step * 4;
   const container = document.querySelector('#monthly-cashflow-bars');
-  container.innerHTML = monthlyValues.map(month => `<div class="monthly-bar-group"><div class="monthly-bars"><i class="income-bar" style="height:${(month.income / maximum) * 100}%" title="Income: ${currency(month.income)}"></i><i class="expense-bar" style="height:${(month.expenses / maximum) * 100}%" title="Expenses: ${currency(month.expenses)}"></i></div><span>${month.label}</span></div>`).join('');
+  const markers = [4, 3, 2, 1, 0].map(index => `<div class="bar-grid-marker" style="bottom:${index * 25}%"><span>${currency(step * index)}</span></div>`).join('');
+  const bars = monthlyValues.map(month => `<div class="monthly-bar-group"><div class="monthly-bars"><i class="income-bar" style="height:${(month.income / scaleMaximum) * 100}%" title="Income: ${currency(month.income)}"></i><i class="expense-bar" style="height:${(month.expenses / scaleMaximum) * 100}%" title="Expenses: ${currency(month.expenses)}"></i></div><span>${month.label}</span></div>`).join('');
+  container.innerHTML = `<div class="bar-grid-markers">${markers}</div><div class="monthly-cashflow-bars-inner">${bars}</div>`;
 }
 
 function showTrends(show) {

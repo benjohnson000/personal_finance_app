@@ -141,13 +141,44 @@ body.show-trends .dashboard-section {
 }
 
 .monthly-cashflow-bars {
+  height: 240px;
+  margin-top: 26px;
+  overflow-x: auto;
+  padding-left: 48px;
+  position: relative;
+}
+
+.bar-grid-markers {
+  bottom: 25px;
+  left: 48px;
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+
+.bar-grid-marker {
+  border-top: 1px dashed var(--line);
+  left: 0;
+  position: absolute;
+  right: 0;
+}
+
+.bar-grid-marker span {
+  color: var(--muted);
+  font-size: 10px;
+  left: -44px;
+  position: absolute;
+  top: -7px;
+}
+
+.monthly-cashflow-bars-inner {
   align-items: end;
   display: grid;
   gap: 12px;
   grid-template-columns: repeat(12, minmax(38px, 1fr));
-  height: 240px;
-  margin-top: 26px;
-  overflow-x: auto;
+  height: calc(100% - 25px);
+  position: relative;
+  z-index: 1;
 }
 
 .monthly-bar-group {
@@ -190,7 +221,11 @@ body.show-trends .dashboard-section {
     display: block;
   }
 
-  .monthly-cashflow-bars {
+  .monthly-cashflow-bars-inner {
     grid-template-columns: repeat(12, 44px);
+  }
+
+  .bar-grid-markers {
+    min-width: 528px;
   }
 }
