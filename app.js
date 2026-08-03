@@ -85,19 +85,19 @@ function updateSummary() {
   document.querySelector('#expense-period-label').textContent = periodLabels[selectedPeriod].toUpperCase();
 }
 
-function renderExpenseBreakdown() {
-  const totals = entriesInSelectedPeriod().filter(entry => entry.type === 'expense').reduce((byCategory, entry) => {
+function renderCategoryBreakdown(type, prefix) {
+  const totals = entriesInSelectedPeriod().filter(entry => entry.type === type).reduce((byCategory, entry) => {
     byCategory[entry.category] = (byCategory[entry.category] || 0) + Number(entry.amount);
     return byCategory;
   }, {});
   const items = Object.entries(totals).sort(([, left], [, right]) => right - left);
   const total = items.reduce((sum, [, amount]) => sum + amount, 0);
-  const donut = document.querySelector('#expense-donut');
-  const legend = document.querySelector('#expense-legend');
-  document.querySelector('#expense-donut-total').textContent = currency(total);
+  const donut = document.querySelector(`#${prefix}-donut`);
+  const legend = document.querySelector(`#${prefix}-legend`);
+  document.querySelector(`#${prefix}-donut-total`).textContent = currency(total);
   if (!total) {
     donut.style.background = '#edf0ec';
-    legend.innerHTML = '<p class="empty-state">No expenses in this period.</p>';
+    legend.innerHTML = `<p class="empty-state">No ${type} in this period.</p>`;
     return;
   }
   const colours = ['#4b9b68', '#aadf8d', '#f2b05d', '#ee8069', '#8fa7d6', '#b58ac7', '#89c8c2'];
@@ -110,6 +110,12 @@ function renderExpenseBreakdown() {
   });
   donut.style.background = `conic-gradient(${segments.join(', ')})`;
   legend.innerHTML = items.map(([category, amount], index) => `<p><i style="background:${colours[index % colours.length]}"></i>${escapeHtml(category)} <b>${currency(amount)} (${Math.round((amount / total) * 100)}%)</b></p>`).join('');
+}
+
+function renderExpenseBreakdown() {
+  renderCategoryBreakdown('expense', 'expense');
+  renderCategoryBreakdown('income', 'income');
+  document.querySelector('#income-period-label').textContent = periodLabels[selectedPeriod].toUpperCase();
 }
 
 function renderCashFlowChart() {
