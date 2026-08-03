@@ -172,29 +172,6 @@ function renderCashFlowChart() {
   document.querySelector('#cash-flow-end').textContent = formatDate(endDate);
 }
 
-function renderMonthlyTrends() {
-  const today = new Date();
-  today.setHours(12, 0, 0, 0);
-  const months = Array.from({ length: 12 }, (_, index) => {
-    const date = new Date(today.getFullYear(), today.getMonth() - 11 + index, 1, 12);
-    return { key: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`, label: date.toLocaleDateString('en-CA', { month: 'short', year: '2-digit' }) };
-  });
-  const expenses = entries.filter(entry => entry.type === 'expense' && entry.transaction_date.slice(0, 7) >= months[0].key);
-  const categoryTotals = expenses.reduce((totals, entry) => {
-    totals[entry.category] = (totals[entry.category] || 0) + Number(entry.amount);
-    return totals;
-  }, {});
-  const categoriesBySpend = Object.keys(categoryTotals).sort((left, right) => categoryTotals[right] - categoryTotals[left]);
-  const container = document.querySelector('#monthly-trends');
-  if (!categoriesBySpend.length) {
-    container.innerHTML = '<p class="empty-state">No expenses recorded in the last 12 months.</p>';
-    return;
-  }
-  const amounts = categoriesBySpend.map(category => months.map(month => expenses.filter(entry => entry.category === category && entry.transaction_date.startsWith(month.key)).reduce((sum, entry) => sum + Number(entry.amount), 0)));
-  const monthlyTotals = months.map((month, index) => amounts.reduce((sum, row) => sum + row[index], 0));
-  container.innerHTML = `<div class="trends-table-wrap"><table class="trends-table"><thead><tr><th>Category</th>${months.map(month => `<th>${month.label}</th>`).join('')}</tr></thead><tbody>${categoriesBySpend.map((category, rowIndex) => `<tr><th>${escapeHtml(category)}</th>${amounts[rowIndex].map(amount => `<td>${amount ? currency(amount) : '—'}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr><th>Total</th>${monthlyTotals.map(total => `<td>${currency(total)}</td>`).join('')}</tr></tfoot></table></div>`;
-}
-
 function renderMonthlyCashFlowBars() {
   const today = new Date();
   const months = Array.from({ length: 12 }, (_, index) => {
@@ -220,7 +197,7 @@ function renderMonthlyCashFlowBars() {
 function showTrends(show) {
   document.body.classList.toggle('show-trends', show);
   document.querySelector('#trends-screen').hidden = !show;
-  if (show) { renderMonthlyTrends(); renderMonthlyCashFlowBars(); }
+  if (show) renderMonthlyCashFlowBars();
 }
 
 function resetAuthForm() {
@@ -286,7 +263,6 @@ function render() {
   updateSummary();
   renderExpenseBreakdown();
   renderCashFlowChart();
-  renderMonthlyTrends();
   renderMonthlyCashFlowBars();
 }
 
