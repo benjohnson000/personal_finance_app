@@ -107,3 +107,90 @@ body.show-trends .dashboard-section {
     font-size: 28px;
   }
 }
+
+.monthly-bars-panel {
+  margin-top: 17px;
+}
+
+.bar-chart-legend {
+  color: var(--muted);
+  display: flex;
+  font-size: 12px;
+  font-weight: 700;
+  gap: 14px;
+}
+
+.bar-chart-legend span {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+}
+
+.bar-chart-legend i {
+  border-radius: 50%;
+  height: 8px;
+  width: 8px;
+}
+
+.income-bar {
+  background: #4b9b68;
+}
+
+.expense-bar {
+  background: #ee8069;
+}
+
+.monthly-cashflow-bars {
+  align-items: end;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(12, minmax(38px, 1fr));
+  height: 240px;
+  margin-top: 26px;
+  overflow-x: auto;
+}
+
+.monthly-bar-group {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-content: end;
+  min-width: 38px;
+}
+
+.monthly-bars {
+  align-items: end;
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  width: 100%;
+}
+
+.monthly-bars i {
+  border-radius: 5px 5px 1px 1px;
+  display: block;
+  flex: 1;
+  min-height: 2px;
+}
+
+.monthly-bar-group > span {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 8px;
+}
+
+@media (max-width: 700px) {
+  .bar-chart-legend {
+    margin-top: 14px;
+  }
+
+  .monthly-bars-panel .panel-heading {
+    align-items: start;
+    display: block;
+  }
+
+  .monthly-cashflow-bars {
+    grid-template-columns: repeat(12, 44px);
+  }
+}

@@ -194,10 +194,26 @@ function renderMonthlyTrends() {
   container.innerHTML = `<div class="trends-table-wrap"><table class="trends-table"><thead><tr><th>Category</th>${months.map(month => `<th>${month.label}</th>`).join('')}</tr></thead><tbody>${categoriesBySpend.map((category, rowIndex) => `<tr><th>${escapeHtml(category)}</th>${amounts[rowIndex].map(amount => `<td>${amount ? currency(amount) : '—'}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr><th>Total</th>${monthlyTotals.map(total => `<td>${currency(total)}</td>`).join('')}</tr></tfoot></table></div>`;
 }
 
+function renderMonthlyCashFlowBars() {
+  const today = new Date();
+  const months = Array.from({ length: 12 }, (_, index) => {
+    const date = new Date(today.getFullYear(), today.getMonth() - 11 + index, 1, 12);
+    return { key: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`, label: date.toLocaleDateString('en-CA', { month: 'short' }) };
+  });
+  const monthlyValues = months.map(month => ({
+    ...month,
+    income: entries.filter(entry => entry.type === 'income' && entry.transaction_date.startsWith(month.key)).reduce((sum, entry) => sum + Number(entry.amount), 0),
+    expenses: entries.filter(entry => entry.type === 'expense' && entry.transaction_date.startsWith(month.key)).reduce((sum, entry) => sum + Number(entry.amount), 0)
+  }));
+  const maximum = Math.max(...monthlyValues.flatMap(month => [month.income, month.expenses]), 1);
+  const container = document.querySelector('#monthly-cashflow-bars');
+  container.innerHTML = monthlyValues.map(month => `<div class="monthly-bar-group"><div class="monthly-bars"><i class="income-bar" style="height:${(month.income / maximum) * 100}%" title="Income: ${currency(month.income)}"></i><i class="expense-bar" style="height:${(month.expenses / maximum) * 100}%" title="Expenses: ${currency(month.expenses)}"></i></div><span>${month.label}</span></div>`).join('');
+}
+
 function showTrends(show) {
   document.body.classList.toggle('show-trends', show);
   document.querySelector('#trends-screen').hidden = !show;
-  if (show) renderMonthlyTrends();
+  if (show) { renderMonthlyTrends(); renderMonthlyCashFlowBars(); }
 }
 
 function resetAuthForm() {
@@ -264,6 +280,7 @@ function render() {
   renderExpenseBreakdown();
   renderCashFlowChart();
   renderMonthlyTrends();
+  renderMonthlyCashFlowBars();
 }
 
 async function loadTransactions() {
