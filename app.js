@@ -87,7 +87,9 @@ function updateSummary() {
 
 function renderCategoryBreakdown(type, prefix) {
   const totals = entriesInSelectedPeriod().filter(entry => entry.type === type).reduce((byCategory, entry) => {
-    byCategory[entry.category] = (byCategory[entry.category] || 0) + Number(entry.amount);
+    const isPaycheque = type === 'income' && entry.category.trim().toLowerCase() === 'paycheque';
+    const group = isPaycheque ? (entry.description?.trim() || 'Unlabelled paycheque') : entry.category;
+    byCategory[group] = (byCategory[group] || 0) + Number(entry.amount);
     return byCategory;
   }, {});
   const items = Object.entries(totals).sort(([, left], [, right]) => right - left);
