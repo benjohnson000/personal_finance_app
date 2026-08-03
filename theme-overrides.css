@@ -10,3 +10,100 @@ body.dark-mode .period-selector button[aria-pressed="true"] {
   stroke-dasharray: 5 5;
   stroke-width: 1;
 }
+
+body.show-trends .dashboard-section {
+  display: none;
+}
+
+.trends-screen {
+  margin-top: 54px;
+}
+
+.trends-heading {
+  align-items: end;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 26px;
+}
+
+.trends-heading h1 {
+  font: 600 34px 'Fraunces', serif;
+  letter-spacing: -0.7px;
+  margin: 0;
+}
+
+.trends-heading p:not(.eyebrow) {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 8px 0 0;
+}
+
+.back-button {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 14px;
+}
+
+.trends-panel {
+  overflow: hidden;
+}
+
+.trends-table-wrap {
+  overflow-x: auto;
+}
+
+.trends-table {
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 980px;
+  width: 100%;
+}
+
+.trends-table th,
+.trends-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 14px 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.trends-table th:first-child,
+.trends-table td:first-child {
+  text-align: left;
+}
+
+.trends-table thead th {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.4px;
+}
+
+.trends-table tbody th {
+  font-weight: 700;
+}
+
+.trends-table tfoot th,
+.trends-table tfoot td {
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+@media (max-width: 700px) {
+  .trends-screen {
+    margin-top: 35px;
+  }
+
+  .trends-heading {
+    align-items: start;
+    gap: 18px;
+  }
+
+  .trends-heading h1 {
+    font-size: 28px;
+  }
+}
