@@ -117,11 +117,13 @@ function renderCashFlowChart() {
   const total = periodEntries.reduce((sum, entry) => sum + (entry.type === 'income' ? Number(entry.amount) : -Number(entry.amount)), 0);
   const line = document.querySelector('#cash-flow-line');
   const area = document.querySelector('#cash-flow-area');
+  const zeroLine = document.querySelector('#cash-flow-zero-line');
   const empty = document.querySelector('#cash-flow-empty');
   document.querySelector('#cash-flow-total').textContent = currency(total);
   if (!periodEntries.length) {
     line.setAttribute('points', '20,80 580,80');
     area.setAttribute('d', 'M20,80 L580,80 L580,140 L20,140 Z');
+    zeroLine.setAttribute('visibility', 'hidden');
     empty.hidden = false;
     document.querySelector('#cash-flow-start').textContent = '';
     document.querySelector('#cash-flow-end').textContent = '';
@@ -150,6 +152,7 @@ function renderCashFlowChart() {
   const low = Math.min(...values, 0);
   const high = Math.max(...values, 0);
   const spread = high - low || 1;
+  const zeroY = 130 - ((0 - low) / spread) * 100;
   const coordinates = points.map((point, index) => {
     const x = 20 + (560 * index) / Math.max(points.length - 1, 1);
     const y = 130 - ((point.value - low) / spread) * 100;
@@ -158,6 +161,11 @@ function renderCashFlowChart() {
   const pointString = coordinates.map(point => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
   line.setAttribute('points', pointString);
   area.setAttribute('d', `M${coordinates[0].x.toFixed(1)},140 L${pointString.replaceAll(' ', ' L')} L${coordinates[coordinates.length - 1].x.toFixed(1)},140 Z`);
+  zeroLine.setAttribute('x1', '20');
+  zeroLine.setAttribute('x2', '580');
+  zeroLine.setAttribute('y1', zeroY.toFixed(1));
+  zeroLine.setAttribute('y2', zeroY.toFixed(1));
+  zeroLine.setAttribute('visibility', 'visible');
   const formatDate = date => new Date(`${date}T12:00:00`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: selectedPeriod === 'ALL' ? 'numeric' : undefined });
   document.querySelector('#cash-flow-start').textContent = formatDate(startDate);
   document.querySelector('#cash-flow-end').textContent = formatDate(endDate);

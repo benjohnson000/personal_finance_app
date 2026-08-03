@@ -3,3 +3,10 @@ body.dark-mode .period-selector button[aria-pressed="true"] {
   border-color: #74ca91;
   color: #0b1710;
 }
+
+.cash-flow-chart line {
+  opacity: 0.45;
+  stroke: #adc0b5;
+  stroke-dasharray: 5 5;
+  stroke-width: 1;
+}
