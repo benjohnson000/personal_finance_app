@@ -134,9 +134,18 @@ function renderCashFlowChart() {
   }, {});
   const dates = Object.keys(dailyTotals).sort();
   const startDate = selectedPeriodStart() || dates[0];
-  const points = [{ date: startDate, value: 0 }];
+  const end = new Date();
+  end.setHours(12, 0, 0, 0);
+  const endDate = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
+  const day = new Date(`${startDate}T12:00:00`);
+  const points = [];
   let cumulative = 0;
-  dates.forEach(date => { cumulative += dailyTotals[date]; points.push({ date, value: cumulative }); });
+  while (day <= end) {
+    const date = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+    cumulative += dailyTotals[date] || 0;
+    points.push({ date, value: cumulative });
+    day.setDate(day.getDate() + 1);
+  }
   const values = points.map(point => point.value);
   const low = Math.min(...values, 0);
   const high = Math.max(...values, 0);
@@ -151,7 +160,7 @@ function renderCashFlowChart() {
   area.setAttribute('d', `M${coordinates[0].x.toFixed(1)},140 L${pointString.replaceAll(' ', ' L')} L${coordinates[coordinates.length - 1].x.toFixed(1)},140 Z`);
   const formatDate = date => new Date(`${date}T12:00:00`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: selectedPeriod === 'ALL' ? 'numeric' : undefined });
   document.querySelector('#cash-flow-start').textContent = formatDate(startDate);
-  document.querySelector('#cash-flow-end').textContent = formatDate(dates[dates.length - 1]);
+  document.querySelector('#cash-flow-end').textContent = formatDate(endDate);
 }
 
 function resetAuthForm() {
