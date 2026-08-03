@@ -74,14 +74,6 @@ function entriesInSelectedPeriod() {
 }
 
 function updateSummary() {
-  const periodEntries = entriesInSelectedPeriod();
-  const income = periodEntries.filter(entry => entry.type === 'income').reduce((total, entry) => total + Number(entry.amount), 0);
-  const expenses = periodEntries.filter(entry => entry.type === 'expense').reduce((total, entry) => total + Number(entry.amount), 0);
-  document.querySelector('#income').textContent = currency(income);
-  document.querySelector('#expenses').textContent = currency(expenses);
-  document.querySelector('#saved').textContent = currency(income - expenses);
-  document.querySelector('#balance').textContent = currency(income - expenses);
-  document.querySelector('#balance-label').textContent = `Net change · ${periodLabels[selectedPeriod]}`;
   document.querySelector('#expense-period-label').textContent = periodLabels[selectedPeriod].toUpperCase();
 }
 

@@ -28,16 +28,6 @@
 
       <nav class="period-selector" aria-label="Reporting period"><button type="button" data-period="1D">1D</button><button type="button" data-period="7D">7D</button><button type="button" data-period="30D" aria-pressed="true">30D</button><button type="button" data-period="YTD">YTD</button><button type="button" data-period="1YR">1YR</button><button type="button" data-period="ALL">All-Time</button></nav>
 
-      <section class="balance-card">
-        <div><p id="balance-label">Net change · last 30 days</p><strong id="balance">$0.00</strong></div>
-      </section>
-
-      <section class="metrics">
-        <article><p>Income</p><strong id="income">$0.00</strong></article>
-        <article><p>Expenses</p><strong id="expenses">$0.00</strong></article>
-        <article><p>Net saved</p><strong id="saved">$0.00</strong></article>
-      </section>
-
       <section class="content-grid breakdown-grid"><article class="panel spending expense-breakdown"><div class="panel-heading"><div><p class="eyebrow" id="expense-period-label">LAST 30 DAYS</p><h2>Expense breakdown</h2></div></div><div class="spending-content"><div class="donut" id="expense-donut"><span>Expenses<strong id="expense-donut-total">$0.00</strong></span></div><div class="legend" id="expense-legend"><p class="empty-state">No expenses in this period.</p></div></div></article><article class="panel spending income-breakdown"><div class="panel-heading"><div><p class="eyebrow" id="income-period-label">LAST 30 DAYS</p><h2>Income breakdown</h2></div></div><div class="spending-content"><div class="donut" id="income-donut"><span>Income<strong id="income-donut-total">$0.00</strong></span></div><div class="legend" id="income-legend"><p class="empty-state">No income in this period.</p></div></div></article></section>
 
       <section class="panel transactions"><div class="panel-heading"><div><p class="eyebrow">RECENT ACTIVITY</p><h2>Transactions</h2></div><label class="transaction-filter">Category<select id="transaction-category-filter"></select></label></div><div class="table-head"><span>Transaction</span><span>Category</span><span>Date</span><span>Amount</span></div><div id="transaction-list"></div></section>
