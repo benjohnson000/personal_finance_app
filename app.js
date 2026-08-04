@@ -189,7 +189,7 @@ function renderMonthlyCashFlowBars() {
   const step = [1, 2, 2.5, 5, 10].find(value => value * magnitude >= targetStep) * magnitude;
   const scaleMaximum = step * 4;
   const container = document.querySelector('#monthly-cashflow-bars');
-  const markers = [4, 3, 2, 1, 0].map(index => `<div class="bar-grid-marker" style="bottom:${index * 25}%"><span>${currencyWhole(step * index)}</span></div>`).join('');
+  const markers = [3, 2, 1, 0].map(index => `<div class="bar-grid-marker" style="bottom:${index * 25}%"><span>${currencyWhole(step * index)}</span></div>`).join('');
   const bars = monthlyValues.map(month => `<div class="monthly-bar-group"><div class="monthly-bars"><i class="income-bar" style="height:${(month.income / scaleMaximum) * 100}%" title="Income: ${currency(month.income)}"></i><i class="expense-bar" style="height:${(month.expenses / scaleMaximum) * 100}%" title="Expenses: ${currency(month.expenses)}"></i></div><span>${month.label}</span></div>`).join('');
   container.innerHTML = `<div class="bar-grid-markers">${markers}</div><div class="monthly-cashflow-bars-inner">${bars}</div>`;
 }
@@ -214,7 +214,7 @@ function renderCategoryTrendBars() {
   const magnitude = 10 ** Math.floor(Math.log10(targetStep));
   const step = [1, 2, 2.5, 5, 10].find(value => value * magnitude >= targetStep) * magnitude;
   const scaleMaximum = step * 4;
-  const markers = [4, 3, 2, 1, 0].map(index => `<div class="bar-grid-marker" style="bottom:${index * 25}%"><span>${currencyWhole(step * index)}</span></div>`).join('');
+  const markers = [3, 2, 1, 0].map(index => `<div class="bar-grid-marker" style="bottom:${index * 25}%"><span>${currencyWhole(step * index)}</span></div>`).join('');
   const bars = values.map(month => `<div class="monthly-bar-group"><div class="monthly-bars"><i class="expense-bar" style="height:${(month.amount / scaleMaximum) * 100}%" title="${escapeHtml(category)}: ${currency(month.amount)}"></i></div><span>${month.label}</span></div>`).join('');
   container.innerHTML = `<div class="bar-grid-markers">${markers}</div><div class="monthly-cashflow-bars-inner">${bars}</div>`;
 }
