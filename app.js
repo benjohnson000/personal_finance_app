@@ -280,6 +280,7 @@ async function updateSession() {
   const accountButton = document.querySelector('#open-auth');
   accountButton.textContent = currentUser ? currentUser.email.slice(0, 2).toUpperCase() : 'Sign in';
   accountButton.classList.toggle('signed-in', Boolean(currentUser));
+  document.querySelector('#open-dashboard').hidden = !currentUser;
   document.querySelector('#open-settings').hidden = !currentUser;
   document.querySelector('#open-trends').hidden = !currentUser;
   if (!currentUser) showTrends(false);
@@ -301,8 +302,7 @@ document.querySelector('#close-modal').onclick = () => modal.classList.remove('s
 document.querySelector('#open-settings').onclick = () => { document.querySelector('#category-message').textContent = ''; settingsModal.classList.add('show'); };
 document.querySelector('#close-settings').onclick = () => settingsModal.classList.remove('show');
 document.querySelector('#open-trends').onclick = () => showTrends(true);
-document.querySelector('#close-trends').onclick = () => showTrends(false);
-document.querySelector('#open-dashboard').onclick = event => { event.preventDefault(); showTrends(false); };
+document.querySelector('#open-dashboard').onclick = () => showTrends(false);
 document.querySelector('#dark-mode-toggle').onchange = event => setDarkMode(event.target.checked);
 document.querySelector('#open-auth').onclick = () => {
   if (currentUser) { supabaseClient.auth.signOut(); return; }
