@@ -11,7 +11,6 @@ let passwordRecovery = false;
 let selectedPeriod = '30D';
 const modal = document.querySelector('#modal');
 const authModal = document.querySelector('#auth-modal');
-const settingsModal = document.querySelector('#settings-modal');
 const defaultCategories = ['Food', 'Rent & home', 'Car', 'Entertainment', 'Shopping', 'Paycheque', 'Other'];
 const periodLabels = { '1D': 'today', '7D': 'last 7 days', '30D': 'last 30 days', YTD: 'year to date', '1YR': 'last year', ALL: 'all time' };
 
@@ -222,7 +221,22 @@ function renderCategoryTrendBars() {
 function showTrends(show) {
   document.body.classList.toggle('show-trends', show);
   document.querySelector('#trends-screen').hidden = !show;
-  if (show) { renderMonthlyCashFlowBars(); renderCategoryTrendBars(); }
+  if (show) {
+    document.body.classList.remove('show-settings');
+    document.querySelector('#settings-screen').hidden = true;
+    renderMonthlyCashFlowBars();
+    renderCategoryTrendBars();
+  }
+}
+
+function showSettings(show) {
+  document.body.classList.toggle('show-settings', show);
+  document.querySelector('#settings-screen').hidden = !show;
+  if (show) {
+    document.body.classList.remove('show-trends');
+    document.querySelector('#trends-screen').hidden = true;
+    document.querySelector('#category-message').textContent = '';
+  }
 }
 
 function resetAuthForm() {
@@ -309,7 +323,7 @@ async function updateSession() {
   document.querySelector('#open-dashboard').hidden = !currentUser;
   document.querySelector('#open-settings').hidden = !currentUser;
   document.querySelector('#open-trends').hidden = !currentUser;
-  if (!currentUser) showTrends(false);
+  if (!currentUser) { showTrends(false); showSettings(false); }
   await loadCategories();
   await loadTransactions();
 }
@@ -325,10 +339,9 @@ document.querySelector('#open-modal').onclick = () => {
   modal.classList.add('show');
 };
 document.querySelector('#close-modal').onclick = () => modal.classList.remove('show');
-document.querySelector('#open-settings').onclick = () => { document.querySelector('#category-message').textContent = ''; settingsModal.classList.add('show'); };
-document.querySelector('#close-settings').onclick = () => settingsModal.classList.remove('show');
+document.querySelector('#open-settings').onclick = () => showSettings(true);
 document.querySelector('#open-trends').onclick = () => showTrends(true);
-document.querySelector('#open-dashboard').onclick = () => showTrends(false);
+document.querySelector('#open-dashboard').onclick = () => { showTrends(false); showSettings(false); };
 document.querySelector('#dark-mode-toggle').onchange = event => setDarkMode(event.target.checked);
 document.querySelector('#open-auth').onclick = () => {
   if (currentUser) { supabaseClient.auth.signOut(); return; }
@@ -336,7 +349,7 @@ document.querySelector('#open-auth').onclick = () => {
   authModal.classList.add('show');
 };
 document.querySelector('#close-auth').onclick = () => { resetAuthForm(); authModal.classList.remove('show'); };
-[modal, authModal, settingsModal].forEach(layer => layer.onclick = event => {
+[modal, authModal].forEach(layer => layer.onclick = event => {
   if (event.target !== layer) return;
   if (layer === authModal) resetAuthForm();
   layer.classList.remove('show');

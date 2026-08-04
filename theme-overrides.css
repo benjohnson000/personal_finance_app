@@ -229,3 +229,26 @@ body.show-trends .dashboard-section {
     min-width: 528px;
   }
 }
+
+body.show-settings .dashboard-section {
+  display: none;
+}
+
+.settings-screen {
+  margin-top: 54px;
+}
+
+.settings-panel {
+  margin: 0 auto;
+  max-width: 680px;
+}
+
+.settings-page-section h2 {
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .settings-screen {
+    margin-top: 35px;
+  }
+}
