@@ -194,10 +194,35 @@ function renderMonthlyCashFlowBars() {
   container.innerHTML = `<div class="bar-grid-markers">${markers}</div><div class="monthly-cashflow-bars-inner">${bars}</div>`;
 }
 
+function renderCategoryTrendBars() {
+  const select = document.querySelector('#category-trend-filter');
+  const selected = select.value;
+  const names = [...new Set(entries.filter(entry => entry.type === 'expense').map(entry => entry.category))].sort();
+  select.innerHTML = names.length ? names.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('') : '<option value="">No expense categories</option>';
+  if (names.includes(selected)) select.value = selected;
+  const category = select.value;
+  const container = document.querySelector('#category-trend-bars');
+  if (!category) { container.innerHTML = '<p class="empty-state">No expense entries yet.</p>'; return; }
+  const today = new Date();
+  const months = Array.from({ length: 12 }, (_, index) => {
+    const date = new Date(today.getFullYear(), today.getMonth() - 11 + index, 1, 12);
+    return { key: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`, label: date.toLocaleDateString('en-CA', { month: 'short' }) };
+  });
+  const values = months.map(month => ({ ...month, amount: entries.filter(entry => entry.type === 'expense' && entry.category === category && entry.transaction_date.startsWith(month.key)).reduce((sum, entry) => sum + Number(entry.amount), 0) }));
+  const maximum = Math.max(...values.map(month => month.amount), 1);
+  const targetStep = maximum / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(targetStep));
+  const step = [1, 2, 2.5, 5, 10].find(value => value * magnitude >= targetStep) * magnitude;
+  const scaleMaximum = step * 4;
+  const markers = [4, 3, 2, 1, 0].map(index => `<div class="bar-grid-marker" style="bottom:${index * 25}%"><span>${currencyWhole(step * index)}</span></div>`).join('');
+  const bars = values.map(month => `<div class="monthly-bar-group"><div class="monthly-bars"><i class="expense-bar" style="height:${(month.amount / scaleMaximum) * 100}%" title="${escapeHtml(category)}: ${currency(month.amount)}"></i></div><span>${month.label}</span></div>`).join('');
+  container.innerHTML = `<div class="bar-grid-markers">${markers}</div><div class="monthly-cashflow-bars-inner">${bars}</div>`;
+}
+
 function showTrends(show) {
   document.body.classList.toggle('show-trends', show);
   document.querySelector('#trends-screen').hidden = !show;
-  if (show) renderMonthlyCashFlowBars();
+  if (show) { renderMonthlyCashFlowBars(); renderCategoryTrendBars(); }
 }
 
 function resetAuthForm() {
@@ -264,6 +289,7 @@ function render() {
   renderExpenseBreakdown();
   renderCashFlowChart();
   renderMonthlyCashFlowBars();
+  renderCategoryTrendBars();
 }
 
 async function loadTransactions() {
@@ -347,6 +373,7 @@ document.querySelector('#transaction-list').onclick = event => {
 };
 
 document.querySelector('#transaction-category-filter').onchange = render;
+document.querySelector('#category-trend-filter').onchange = renderCategoryTrendBars;
 document.querySelector('.period-selector').onclick = event => {
   const button = event.target.closest('button[data-period]');
   if (!button) return;
