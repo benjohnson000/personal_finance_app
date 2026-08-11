@@ -178,7 +178,8 @@ function renderMonthlyLineChart(container, months, scaleMaximum, step, series) {
   const lines = series.map(line => {
     const points = line.values.map((value, index) => `${x(index).toFixed(1)},${y(value).toFixed(1)}`).join(' ');
     const circles = line.values.map((value, index) => `<circle class="trend-point ${line.className}" cx="${x(index).toFixed(1)}" cy="${y(value).toFixed(1)}" r="6"><title>${line.label} · ${months[index].label}: ${currency(value)}</title></circle>`).join('');
-    return `<polyline class="trend-line ${line.className}" points="${points}"/>${circles}`;
+    const area = `${x(0).toFixed(1)},100 ${points} ${x(months.length - 1).toFixed(1)},100`;
+    return `<polygon class="trend-area ${line.className}" points="${area}"/><polyline class="trend-line ${line.className}" points="${points}"/>${circles}`;
   }).join('');
   container.innerHTML = `<div class="bar-grid-markers">${markers}</div><div class="trend-line-plot"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="Monthly trend chart">${lines}</svg><div class="trend-line-labels">${months.map(month => `<span>${month.label}</span>`).join('')}</div></div>`;
 }

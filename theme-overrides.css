@@ -204,20 +204,34 @@ body.show-trends .dashboard-section {
   vector-effect: non-scaling-stroke;
 }
 
+.trend-area {
+  opacity: 0.14;
+}
+
 .trend-point {
   stroke: var(--cream);
   stroke-width: 3;
   vector-effect: non-scaling-stroke;
 }
 
-.income-line {
-  fill: #4b9b68;
+.trend-line.income-line {
+  fill: none;
   stroke: #4b9b68;
 }
 
-.expense-line {
-  fill: #ee8069;
+.trend-point.income-line,
+.trend-area.income-line {
+  fill: #4b9b68;
+}
+
+.trend-line.expense-line {
+  fill: none;
   stroke: #ee8069;
+}
+
+.trend-point.expense-line,
+.trend-area.expense-line {
+  fill: #ee8069;
 }
 
 .trend-line-labels {
