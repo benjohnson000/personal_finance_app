@@ -181,6 +181,57 @@ body.show-trends .dashboard-section {
   z-index: 1;
 }
 
+.trend-line-plot {
+  height: calc(100% - 25px);
+  position: relative;
+  z-index: 1;
+}
+
+.trend-line-plot svg {
+  bottom: 24px;
+  height: calc(100% - 24px);
+  left: 0;
+  overflow: visible;
+  position: absolute;
+  width: 100%;
+}
+
+.trend-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 5;
+  vector-effect: non-scaling-stroke;
+}
+
+.trend-point {
+  stroke: var(--cream);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.income-line {
+  fill: #4b9b68;
+  stroke: #4b9b68;
+}
+
+.expense-line {
+  fill: #ee8069;
+  stroke: #ee8069;
+}
+
+.trend-line-labels {
+  bottom: 0;
+  color: var(--muted);
+  display: grid;
+  font-size: 11px;
+  grid-template-columns: repeat(12, minmax(38px, 1fr));
+  left: 0;
+  position: absolute;
+  right: 0;
+  text-align: center;
+}
+
 .monthly-bar-group {
   align-items: center;
   display: flex;
@@ -223,6 +274,14 @@ body.show-trends .dashboard-section {
 
   .monthly-cashflow-bars-inner {
     grid-template-columns: repeat(12, 44px);
+  }
+
+  .trend-line-labels {
+    grid-template-columns: repeat(12, 44px);
+  }
+
+  .trend-line-plot {
+    min-width: 528px;
   }
 
   .bar-grid-markers {
