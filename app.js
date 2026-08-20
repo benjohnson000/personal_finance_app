@@ -9,6 +9,7 @@ let currentUser = null;
 let editingEntry = null;
 let passwordRecovery = false;
 let selectedPeriod = '30D';
+let smoothPaycheques = false;
 const modal = document.querySelector('#modal');
 const authModal = document.querySelector('#auth-modal');
 const defaultCategories = ['Food', 'Rent & home', 'Car', 'Entertainment', 'Shopping', 'Paycheque', 'Other'];
@@ -18,6 +19,13 @@ function setDarkMode(enabled) {
   document.body.classList.toggle('dark-mode', enabled);
   document.querySelector('#dark-mode-toggle').checked = enabled;
   localStorage.setItem('ledgerly-dark-mode', String(enabled));
+}
+
+function setSmoothPaycheques(enabled) {
+  smoothPaycheques = enabled;
+  document.querySelector('#smooth-paycheques-toggle').checked = enabled;
+  localStorage.setItem('ledgerly-smooth-paycheques', String(enabled));
+  render();
 }
 const currency = value => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(Number(value));
 const currencyWhole = value => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 }).format(Number(value));
@@ -113,8 +121,39 @@ function renderExpenseBreakdown() {
 }
 
 function renderCashFlowChart() {
-  const periodEntries = [...entriesInSelectedPeriod()].sort((left, right) => left.transaction_date.localeCompare(right.transaction_date));
-  const total = periodEntries.reduce((sum, entry) => sum + (entry.type === 'income' ? Number(entry.amount) : -Number(entry.amount)), 0);
+  const periodStart = selectedPeriodStart();
+  const allDates = entries.map(entry => entry.transaction_date).sort();
+  let startDate = periodStart || allDates[0];
+  if (!periodStart && smoothPaycheques) {
+    const firstPaycheque = entries.filter(entry => entry.type === 'income' && entry.category.trim().toLowerCase() === 'paycheque').map(entry => entry.transaction_date).sort()[0];
+    if (firstPaycheque && firstPaycheque <= startDate) {
+      const smoothingStart = new Date(`${firstPaycheque}T12:00:00`);
+      smoothingStart.setDate(smoothingStart.getDate() - 13);
+      startDate = `${smoothingStart.getFullYear()}-${String(smoothingStart.getMonth() + 1).padStart(2, '0')}-${String(smoothingStart.getDate()).padStart(2, '0')}`;
+    }
+  }
+  const end = new Date();
+  end.setHours(12, 0, 0, 0);
+  const endDate = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
+  const dateToString = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const dailyTotals = {};
+  entries.forEach(entry => {
+    const amount = entry.type === 'income' ? Number(entry.amount) : -Number(entry.amount);
+    const isPaycheque = smoothPaycheques && entry.type === 'income' && entry.category.trim().toLowerCase() === 'paycheque';
+    if (!isPaycheque) {
+      if (!startDate || entry.transaction_date >= startDate) dailyTotals[entry.transaction_date] = (dailyTotals[entry.transaction_date] || 0) + amount;
+      return;
+    }
+    const paychequeDate = new Date(`${entry.transaction_date}T12:00:00`);
+    for (let offset = 0; offset < 14; offset += 1) {
+      const date = new Date(paychequeDate);
+      date.setDate(date.getDate() - offset);
+      const key = dateToString(date);
+      if (!startDate || key >= startDate) dailyTotals[key] = (dailyTotals[key] || 0) + amount / 14;
+    }
+  });
+  const periodEntries = Object.keys(dailyTotals);
+  const total = Object.values(dailyTotals).reduce((sum, amount) => sum + amount, 0);
   const line = document.querySelector('#cash-flow-line');
   const area = document.querySelector('#cash-flow-area');
   const zeroLine = document.querySelector('#cash-flow-zero-line');
@@ -130,15 +169,7 @@ function renderCashFlowChart() {
     return;
   }
   empty.hidden = true;
-  const dailyTotals = periodEntries.reduce((byDate, entry) => {
-    byDate[entry.transaction_date] = (byDate[entry.transaction_date] || 0) + (entry.type === 'income' ? Number(entry.amount) : -Number(entry.amount));
-    return byDate;
-  }, {});
   const dates = Object.keys(dailyTotals).sort();
-  const startDate = selectedPeriodStart() || dates[0];
-  const end = new Date();
-  end.setHours(12, 0, 0, 0);
-  const endDate = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
   const day = new Date(`${startDate}T12:00:00`);
   const points = [];
   let cumulative = 0;
@@ -357,6 +388,7 @@ document.querySelector('#open-settings').onclick = () => showSettings(true);
 document.querySelector('#open-trends').onclick = () => showTrends(true);
 document.querySelector('#open-dashboard').onclick = () => { showTrends(false); showSettings(false); };
 document.querySelector('#dark-mode-toggle').onchange = event => setDarkMode(event.target.checked);
+document.querySelector('#smooth-paycheques-toggle').onchange = event => setSmoothPaycheques(event.target.checked);
 document.querySelector('#open-auth').onclick = () => {
   if (currentUser) { supabaseClient.auth.signOut(); return; }
   resetAuthForm();
@@ -496,4 +528,5 @@ supabaseClient.auth.onAuthStateChange(event => {
   updateSession();
 });
 setDarkMode(localStorage.getItem('ledgerly-dark-mode') === 'true');
+setSmoothPaycheques(localStorage.getItem('ledgerly-smooth-paycheques') === 'true');
 updateSession();
