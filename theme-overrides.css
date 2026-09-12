@@ -47,6 +47,7 @@ body.show-trends .dashboard-section { display: none; }
 .trends-heading h1 { font: 600 34px 'Fraunces', serif; letter-spacing: -.7px; margin: 0; }
 .trends-heading p:not(.eyebrow) { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
 .monthly-bars-panel { margin-top: 17px; }
+.trend-controls { align-items: end; display: flex; gap: 18px; }
 .bar-chart-legend { color: var(--muted); display: flex; font-size: 12px; font-weight: 700; gap: 14px; }
 .bar-chart-legend span { align-items: center; display: flex; gap: 6px; }
 .bar-chart-legend i { border-radius: 50%; height: 8px; width: 8px; }
@@ -63,6 +64,7 @@ body.show-trends .dashboard-section { display: none; }
   .trends-heading { align-items: start; gap: 18px; }
   .trends-heading h1 { font-size: 28px; }
   .bar-chart-legend { margin-top: 14px; }
+  .trend-controls { align-items: start; display: block; }
   .monthly-bars-panel .panel-heading { align-items: start; display: block; }
   .monthly-cashflow-bars { gap: 8px; grid-template-columns: repeat(12, 44px); overflow-x: auto; }
 }

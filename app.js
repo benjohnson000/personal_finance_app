@@ -202,6 +202,12 @@ function renderCashFlowChart() {
 }
 
 function renderMonthlyCashFlowBars() {
+  const categoryFilter = document.querySelector('#trend-category-filter');
+  let selectedCategory = categoryFilter.value;
+  const expenseCategories = [...new Set(entries.filter(entry => entry.type === 'expense').map(entry => entry.category))].sort();
+  categoryFilter.innerHTML = `<option value="">All categories</option>${expenseCategories.map(category => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join('')}`;
+  if (expenseCategories.includes(selectedCategory)) categoryFilter.value = selectedCategory;
+  selectedCategory = categoryFilter.value;
   const today = new Date();
   const months = Array.from({ length: 12 }, (_, index) => {
     const date = new Date(today.getFullYear(), today.getMonth() - 11 + index, 1, 12);
@@ -210,11 +216,12 @@ function renderMonthlyCashFlowBars() {
       key,
       label: date.toLocaleDateString('en-CA', { month: 'short' }),
       income: entries.filter(entry => entry.type === 'income' && entry.transaction_date.startsWith(key)).reduce((sum, entry) => sum + Number(entry.amount), 0),
-      expenses: entries.filter(entry => entry.type === 'expense' && entry.transaction_date.startsWith(key)).reduce((sum, entry) => sum + Number(entry.amount), 0)
+      expenses: entries.filter(entry => entry.type === 'expense' && (!selectedCategory || entry.category === selectedCategory) && entry.transaction_date.startsWith(key)).reduce((sum, entry) => sum + Number(entry.amount), 0)
     };
   });
   const maximum = Math.max(...months.flatMap(month => [month.income, month.expenses]), 1);
   const container = document.querySelector('#monthly-cashflow-bars');
+  container.setAttribute('aria-label', `${selectedCategory || 'All categories'} monthly income and expense comparison`);
   container.innerHTML = months.map(month => `<div class="monthly-bar-group" aria-label="${month.label}: income ${currency(month.income)}, expenses ${currency(month.expenses)}"><div class="monthly-bars"><i class="income-bar" style="height:${(month.income / maximum) * 100}%" title="Income: ${currency(month.income)}"></i><i class="expense-bar" style="height:${(month.expenses / maximum) * 100}%" title="Expenses: ${currency(month.expenses)}"></i></div><span>${month.label}</span></div>`).join('');
 }
 
@@ -385,6 +392,7 @@ document.querySelector('#transaction-list').onclick = event => {
 };
 
 document.querySelector('#transaction-category-filter').onchange = render;
+document.querySelector('#trend-category-filter').onchange = renderMonthlyCashFlowBars;
 document.querySelector('.period-selector').onclick = event => {
   const button = event.target.closest('button[data-period]');
   if (!button) return;
