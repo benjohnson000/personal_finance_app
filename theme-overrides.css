@@ -53,7 +53,11 @@ body.show-trends .dashboard-section { display: none; }
 .bar-chart-legend i { border-radius: 50%; height: 8px; width: 8px; }
 .income-bar { background: #4b9b68; }
 .expense-bar { background: #ee8069; }
-.monthly-cashflow-bars { align-items: end; display: grid; gap: 12px; grid-template-columns: repeat(12, minmax(38px, 1fr)); height: 240px; margin-top: 26px; }
+.monthly-cashflow-bars { height: 240px; margin-top: 26px; padding-left: 48px; position: relative; }
+.chart-grid { bottom: 25px; left: 48px; position: absolute; right: 0; top: 0; }
+.chart-grid-line { border-top: 1px dotted var(--line); left: 0; position: absolute; right: 0; }
+.chart-grid-line span { color: var(--muted); font-size: 10px; left: -44px; position: absolute; top: -7px; }
+.monthly-bars-plot { align-items: end; display: grid; gap: 12px; grid-template-columns: repeat(12, minmax(38px, 1fr)); height: calc(100% - 25px); position: relative; z-index: 1; }
 .monthly-bar-group { align-items: center; display: flex; flex-direction: column; height: 100%; justify-content: end; min-width: 38px; }
 .monthly-bars { align-items: end; display: flex; flex: 1; gap: 4px; width: 100%; }
 .monthly-bars i { border-radius: 5px 5px 1px 1px; display: block; flex: 1; min-height: 2px; }
@@ -66,7 +70,9 @@ body.show-trends .dashboard-section { display: none; }
   .bar-chart-legend { margin-top: 14px; }
   .trend-controls { align-items: start; display: block; }
   .monthly-bars-panel .panel-heading { align-items: start; display: block; }
-  .monthly-cashflow-bars { gap: 8px; grid-template-columns: repeat(12, 44px); overflow-x: auto; }
+  .monthly-cashflow-bars { overflow-x: auto; }
+  .monthly-bars-plot, .chart-grid { min-width: 528px; }
+  .monthly-bars-plot { gap: 8px; grid-template-columns: repeat(12, 44px); }
 }
 
 body.show-settings .dashboard-section {

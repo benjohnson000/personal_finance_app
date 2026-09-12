@@ -221,8 +221,10 @@ function renderMonthlyCashFlowBars() {
   });
   const maximum = Math.max(...months.flatMap(month => [month.income, month.expenses]), 1);
   const container = document.querySelector('#monthly-cashflow-bars');
+  const gridLines = [4, 3, 2, 1, 0].map(level => `<div class="chart-grid-line" style="bottom:${level * 25}%"><span>${currency((maximum / 4) * level)}</span></div>`).join('');
   container.setAttribute('aria-label', `${selectedCategory || 'All categories'} monthly income and expense comparison`);
-  container.innerHTML = months.map(month => `<div class="monthly-bar-group" aria-label="${month.label}: income ${currency(month.income)}, expenses ${currency(month.expenses)}"><div class="monthly-bars"><i class="income-bar" style="height:${(month.income / maximum) * 100}%" title="Income: ${currency(month.income)}"></i><i class="expense-bar" style="height:${(month.expenses / maximum) * 100}%" title="Expenses: ${currency(month.expenses)}"></i></div><span>${month.label}</span></div>`).join('');
+  const bars = months.map(month => `<div class="monthly-bar-group" aria-label="${month.label}: income ${currency(month.income)}, expenses ${currency(month.expenses)}"><div class="monthly-bars"><i class="income-bar" style="height:${(month.income / maximum) * 100}%" title="Income: ${currency(month.income)}"></i><i class="expense-bar" style="height:${(month.expenses / maximum) * 100}%" title="Expenses: ${currency(month.expenses)}"></i></div><span>${month.label}</span></div>`).join('');
+  container.innerHTML = `<div class="chart-grid">${gridLines}</div><div class="monthly-bars-plot">${bars}</div>`;
 }
 
 function showTrends(show) {
