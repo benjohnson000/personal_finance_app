@@ -215,7 +215,7 @@ function renderMonthlyCashFlowBars() {
     return {
       key,
       label: date.toLocaleDateString('en-CA', { month: 'short' }),
-      income: entries.filter(entry => entry.type === 'income' && entry.transaction_date.startsWith(key)).reduce((sum, entry) => sum + Number(entry.amount), 0),
+      income: entries.filter(entry => entry.type === 'income' && (!selectedCategory || entry.category === selectedCategory) && entry.transaction_date.startsWith(key)).reduce((sum, entry) => sum + Number(entry.amount), 0),
       expenses: entries.filter(entry => entry.type === 'expense' && (!selectedCategory || entry.category === selectedCategory) && entry.transaction_date.startsWith(key)).reduce((sum, entry) => sum + Number(entry.amount), 0)
     };
   });
