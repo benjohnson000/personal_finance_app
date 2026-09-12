@@ -204,9 +204,9 @@ function renderCashFlowChart() {
 function renderMonthlyCashFlowBars() {
   const categoryFilter = document.querySelector('#trend-category-filter');
   let selectedCategory = categoryFilter.value;
-  const expenseCategories = [...new Set(entries.filter(entry => entry.type === 'expense').map(entry => entry.category))].sort();
-  categoryFilter.innerHTML = `<option value="">All categories</option>${expenseCategories.map(category => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join('')}`;
-  if (expenseCategories.includes(selectedCategory)) categoryFilter.value = selectedCategory;
+  const categoriesInChart = [...new Set(entries.map(entry => entry.category))].sort();
+  categoryFilter.innerHTML = `<option value="">All categories</option>${categoriesInChart.map(category => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join('')}`;
+  if (categoriesInChart.includes(selectedCategory)) categoryFilter.value = selectedCategory;
   selectedCategory = categoryFilter.value;
   const today = new Date();
   const months = Array.from({ length: 12 }, (_, index) => {
