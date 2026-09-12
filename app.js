@@ -201,12 +201,30 @@ function renderCashFlowChart() {
   document.querySelector('#cash-flow-end').textContent = formatDate(endDate);
 }
 
+function renderMonthlyCashFlowBars() {
+  const today = new Date();
+  const months = Array.from({ length: 12 }, (_, index) => {
+    const date = new Date(today.getFullYear(), today.getMonth() - 11 + index, 1, 12);
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    return {
+      key,
+      label: date.toLocaleDateString('en-CA', { month: 'short' }),
+      income: entries.filter(entry => entry.type === 'income' && entry.transaction_date.startsWith(key)).reduce((sum, entry) => sum + Number(entry.amount), 0),
+      expenses: entries.filter(entry => entry.type === 'expense' && entry.transaction_date.startsWith(key)).reduce((sum, entry) => sum + Number(entry.amount), 0)
+    };
+  });
+  const maximum = Math.max(...months.flatMap(month => [month.income, month.expenses]), 1);
+  const container = document.querySelector('#monthly-cashflow-bars');
+  container.innerHTML = months.map(month => `<div class="monthly-bar-group" aria-label="${month.label}: income ${currency(month.income)}, expenses ${currency(month.expenses)}"><div class="monthly-bars"><i class="income-bar" style="height:${(month.income / maximum) * 100}%" title="Income: ${currency(month.income)}"></i><i class="expense-bar" style="height:${(month.expenses / maximum) * 100}%" title="Expenses: ${currency(month.expenses)}"></i></div><span>${month.label}</span></div>`).join('');
+}
+
 function showTrends(show) {
   document.body.classList.toggle('show-trends', show);
   document.querySelector('#trends-screen').hidden = !show;
   if (show) {
     document.body.classList.remove('show-settings');
     document.querySelector('#settings-screen').hidden = true;
+    renderMonthlyCashFlowBars();
   }
 }
 
@@ -283,6 +301,7 @@ function render() {
   updateSummary();
   renderExpenseBreakdown();
   renderCashFlowChart();
+  renderMonthlyCashFlowBars();
 }
 
 async function loadTransactions() {
