@@ -28,6 +28,7 @@ function setSmoothPaycheques(enabled) {
   render();
 }
 const currency = value => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(Number(value));
+const currencyWhole = value => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 }).format(Number(value));
 const dateText = date => new Date(`${date}T12:00:00`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
 const escapeHtml = value => String(value).replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[character]);
 
@@ -201,10 +202,76 @@ function renderCashFlowChart() {
   document.querySelector('#cash-flow-end').textContent = formatDate(endDate);
 }
 
+function renderMonthlyLineChart(container, months, scaleMaximum, step, series) {
+  const markers = [3, 2, 1, 0].map(index => `<div class="bar-grid-marker" style="bottom:${index * 25}%"><span>${currencyWhole(step * index)}</span></div>`).join('');
+  const x = index => (index * 1000) / Math.max(months.length - 1, 1);
+  const y = value => 100 - (value / scaleMaximum) * 100;
+  const lines = series.map(line => {
+    const points = line.values.map((value, index) => `${x(index).toFixed(1)},${y(value).toFixed(1)}`).join(' ');
+    const circles = line.values.map((value, index) => `<circle class="trend-point ${line.className}" cx="${x(index).toFixed(1)}" cy="${y(value).toFixed(1)}" r="6"><title>${line.label} · ${months[index].label}: ${currency(value)}</title></circle>`).join('');
+    const area = `${x(0).toFixed(1)},100 ${points} ${x(months.length - 1).toFixed(1)},100`;
+    return `<polygon class="trend-area ${line.className}" points="${area}"/><polyline class="trend-line ${line.className}" points="${points}"/>${circles}`;
+  }).join('');
+  container.innerHTML = `<div class="bar-grid-markers">${markers}</div><div class="trend-line-plot"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="Monthly trend chart">${lines}</svg><div class="trend-line-labels">${months.map(month => `<span>${month.label}</span>`).join('')}</div></div>`;
+}
+
+function trendMonths() {
+  const today = new Date();
+  return Array.from({ length: 12 }, (_, index) => {
+    const date = new Date(today.getFullYear(), today.getMonth() - 11 + index, 1, 12);
+    return { key: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`, label: date.toLocaleDateString('en-CA', { month: 'short' }) };
+  });
+}
+
+function chartScale(values) {
+  const targetStep = Math.max(...values, 1) / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(targetStep));
+  const step = [1, 2, 2.5, 5, 10].find(value => value * magnitude >= targetStep) * magnitude;
+  return { scaleMaximum: step * 4, step };
+}
+
+function renderMonthlyCashFlowBars() {
+  const months = trendMonths();
+  const monthlyValues = months.map(month => ({ ...month, income: entries.filter(entry => entry.type === 'income' && entry.transaction_date.startsWith(month.key)).reduce((sum, entry) => sum + Number(entry.amount), 0), expenses: entries.filter(entry => entry.type === 'expense' && entry.transaction_date.startsWith(month.key)).reduce((sum, entry) => sum + Number(entry.amount), 0) }));
+  const { scaleMaximum, step } = chartScale(monthlyValues.flatMap(month => [month.income, month.expenses]));
+  renderMonthlyLineChart(document.querySelector('#monthly-cashflow-bars'), months, scaleMaximum, step, [
+    { label: 'Income', className: 'income-line', values: monthlyValues.map(month => month.income) },
+    { label: 'Expenses', className: 'expense-line', values: monthlyValues.map(month => month.expenses) }
+  ]);
+}
+
+function renderCategoryTrendBars() {
+  const select = document.querySelector('#category-trend-filter');
+  const selected = select.value;
+  const names = [...new Set(entries.filter(entry => entry.type === 'expense').map(entry => entry.category))].sort();
+  select.innerHTML = names.length ? names.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('') : '<option value="">No expense categories</option>';
+  if (names.includes(selected)) select.value = selected;
+  const category = select.value;
+  const container = document.querySelector('#category-trend-bars');
+  if (!category) { container.innerHTML = '<p class="empty-state">No expense entries yet.</p>'; return; }
+  const months = trendMonths();
+  const values = months.map(month => ({ ...month, amount: entries.filter(entry => entry.type === 'expense' && entry.category === category && entry.transaction_date.startsWith(month.key)).reduce((sum, entry) => sum + Number(entry.amount), 0) }));
+  const { scaleMaximum, step } = chartScale(values.map(month => month.amount));
+  renderMonthlyLineChart(container, months, scaleMaximum, step, [{ label: category, className: 'expense-line', values: values.map(month => month.amount) }]);
+}
+
+function showTrends(show) {
+  document.body.classList.toggle('show-trends', show);
+  document.querySelector('#trends-screen').hidden = !show;
+  if (show) {
+    document.body.classList.remove('show-settings');
+    document.querySelector('#settings-screen').hidden = true;
+    renderMonthlyCashFlowBars();
+    renderCategoryTrendBars();
+  }
+}
+
 function showSettings(show) {
   document.body.classList.toggle('show-settings', show);
   document.querySelector('#settings-screen').hidden = !show;
   if (show) {
+    document.body.classList.remove('show-trends');
+    document.querySelector('#trends-screen').hidden = true;
     document.querySelector('#category-message').textContent = '';
   }
 }
@@ -272,6 +339,8 @@ function render() {
   updateSummary();
   renderExpenseBreakdown();
   renderCashFlowChart();
+  renderMonthlyCashFlowBars();
+  renderCategoryTrendBars();
 }
 
 async function loadTransactions() {
@@ -290,7 +359,8 @@ async function updateSession() {
   accountButton.classList.toggle('signed-in', Boolean(currentUser));
   document.querySelector('#open-dashboard').hidden = !currentUser;
   document.querySelector('#open-settings').hidden = !currentUser;
-  if (!currentUser) showSettings(false);
+  document.querySelector('#open-trends').hidden = !currentUser;
+  if (!currentUser) { showTrends(false); showSettings(false); }
   await loadCategories();
   await loadTransactions();
 }
@@ -307,7 +377,8 @@ document.querySelector('#open-modal').onclick = () => {
 };
 document.querySelector('#close-modal').onclick = () => modal.classList.remove('show');
 document.querySelector('#open-settings').onclick = () => showSettings(true);
-document.querySelector('#open-dashboard').onclick = () => showSettings(false);
+document.querySelector('#open-trends').onclick = () => showTrends(true);
+document.querySelector('#open-dashboard').onclick = () => { showTrends(false); showSettings(false); };
 document.querySelector('#dark-mode-toggle').onchange = event => setDarkMode(event.target.checked);
 document.querySelector('#smooth-paycheques-toggle').onchange = event => setSmoothPaycheques(event.target.checked);
 document.querySelector('#open-auth').onclick = () => {
@@ -353,6 +424,7 @@ document.querySelector('#transaction-list').onclick = event => {
 };
 
 document.querySelector('#transaction-category-filter').onchange = render;
+document.querySelector('#category-trend-filter').onchange = renderCategoryTrendBars;
 document.querySelector('.period-selector').onclick = event => {
   const button = event.target.closest('button[data-period]');
   if (!button) return;

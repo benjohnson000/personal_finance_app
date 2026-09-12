@@ -41,6 +41,42 @@ body.dark-mode .period-selector button[aria-pressed="true"] {
   }
 }
 
+body.show-trends .dashboard-section { display: none; }
+.trends-screen { margin-top: 54px; }
+.trends-heading { align-items: end; display: flex; justify-content: space-between; margin-bottom: 26px; }
+.trends-heading h1 { font: 600 34px 'Fraunces', serif; letter-spacing: -.7px; margin: 0; }
+.trends-heading p:not(.eyebrow) { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+.monthly-bars-panel { margin-top: 17px; }
+.bar-chart-legend { color: var(--muted); display: flex; font-size: 12px; font-weight: 700; gap: 14px; }
+.bar-chart-legend span { align-items: center; display: flex; gap: 6px; }
+.bar-chart-legend i { border-radius: 50%; height: 8px; width: 8px; }
+.income-bar { background: #4b9b68; }
+.expense-bar { background: #ee8069; }
+.monthly-cashflow-bars { height: 240px; margin-top: 26px; overflow-x: auto; padding-left: 48px; position: relative; }
+.bar-grid-markers { bottom: 25px; left: 48px; position: absolute; right: 0; top: 0; }
+.bar-grid-marker { border-top: 1px dashed var(--line); left: 0; position: absolute; right: 0; }
+.bar-grid-marker span { color: var(--muted); font-size: 10px; left: -44px; position: absolute; top: -7px; }
+.trend-line-plot { height: calc(100% - 25px); position: relative; z-index: 1; }
+.trend-line-plot svg { bottom: 24px; height: calc(100% - 24px); left: 0; overflow: visible; position: absolute; width: 100%; }
+.trend-line { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 5; vector-effect: non-scaling-stroke; }
+.trend-area { opacity: .14; }
+.trend-point { stroke: var(--cream); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.trend-line.income-line { stroke: #4b9b68; }
+.trend-point.income-line, .trend-area.income-line { fill: #4b9b68; }
+.trend-line.expense-line { stroke: #ee8069; }
+.trend-point.expense-line, .trend-area.expense-line { fill: #ee8069; }
+.trend-line-labels { bottom: 0; color: var(--muted); display: grid; font-size: 11px; grid-template-columns: repeat(12, minmax(38px, 1fr)); left: 0; position: absolute; right: 0; text-align: center; }
+
+@media (max-width: 700px) {
+  .trends-screen { margin-top: 35px; }
+  .trends-heading { align-items: start; gap: 18px; }
+  .trends-heading h1 { font-size: 28px; }
+  .bar-chart-legend { margin-top: 14px; }
+  .monthly-bars-panel .panel-heading { align-items: start; display: block; }
+  .trend-line-labels, .bar-grid-markers { grid-template-columns: repeat(12, 44px); min-width: 528px; }
+  .trend-line-plot { min-width: 528px; }
+}
+
 body.show-settings .dashboard-section {
   display: none;
 }
