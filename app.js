@@ -281,34 +281,6 @@ function renderTrendPieBreakdowns() {
   });
 }
 
-function renderCategoryShareChart() {
-  const today = new Date();
-  const months = Array.from({ length: 12 }, (_, index) => {
-    const date = new Date(today.getFullYear(), today.getMonth() - 11 + index, 1, 12);
-    return { key: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`, label: date.toLocaleDateString('en-CA', { month: 'short' }) };
-  });
-  const categories = [...new Set(entries.filter(entry => entry.type === 'expense').map(entry => entry.category))].sort();
-  const colours = ['#4b9b68', '#aadf8d', '#f2b05d', '#ee8069', '#8fa7d6', '#b58ac7', '#89c8c2'];
-  const totals = months.map(month => categories.map(category => entries.filter(entry => entry.type === 'expense' && entry.category === category && entry.transaction_date.startsWith(month.key)).reduce((sum, entry) => sum + Number(entry.amount), 0)));
-  const container = document.querySelector('#category-share-chart');
-  if (!categories.length) { container.innerHTML = '<p class="empty-state">No expense entries yet.</p>'; return; }
-  const shares = totals.map(month => { const total = month.reduce((sum, value) => sum + value, 0); return month.map(value => total ? (value / total) * 100 : 0); });
-  const x = index => 20 + (560 * index) / 11;
-  const y = value => 130 - value;
-  let lower = Array(12).fill(0);
-  const areas = categories.map((category, categoryIndex) => {
-    const upper = shares.map(month => month.slice(0, categoryIndex + 1).reduce((sum, value) => sum + value, 0));
-    const points = upper.map((value, index) => `${x(index).toFixed(1)},${y(value).toFixed(1)}`);
-    const bottom = lower.map((value, index) => `${x(11 - index).toFixed(1)},${y(value).toFixed(1)}`);
-    lower = upper;
-    return `<polygon points="${[...points, ...bottom].join(' ')}" fill="${colours[categoryIndex % colours.length]}"/>`;
-  }).join('');
-  const grid = [0, 25, 50, 75, 100].map(value => `<div class="share-grid-line" style="bottom:${value}%"><span>${value}%</span></div>`).join('');
-  const labels = months.map(month => `<span>${month.label}</span>`).join('');
-  const legend = categories.map((category, index) => `<span><i style="background:${colours[index % colours.length]}"></i>${escapeHtml(category)}</span>`).join('');
-  container.innerHTML = `<div class="share-plot"><div class="share-grid">${grid}</div><svg viewBox="0 0 600 130" preserveAspectRatio="none" role="img" aria-label="Monthly expense category percentages">${areas}</svg><div class="share-labels">${labels}</div></div><div class="share-legend">${legend}</div>`;
-}
-
 function showTrends(show) {
   document.body.classList.toggle('show-trends', show);
   document.querySelector('#trends-screen').hidden = !show;
@@ -317,7 +289,6 @@ function showTrends(show) {
     document.querySelector('#settings-screen').hidden = true;
     renderTrendLineChart();
     renderTrendPieBreakdowns();
-    renderCategoryShareChart();
   }
 }
 
@@ -396,7 +367,6 @@ function render() {
   renderCashFlowChart();
   renderTrendLineChart();
   renderTrendPieBreakdowns();
-  renderCategoryShareChart();
 }
 
 async function loadTransactions() {
