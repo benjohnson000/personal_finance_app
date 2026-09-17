@@ -46,6 +46,8 @@ body.show-trends .dashboard-section { display: none; }
 .trends-heading { align-items: end; display: flex; justify-content: space-between; margin-bottom: 26px; }
 .trends-heading h1 { font: 600 34px 'Fraunces', serif; letter-spacing: -.7px; margin: 0; }
 .trends-heading p:not(.eyebrow) { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+.trends-line-card { margin-bottom: 17px; }
+.trend-line-heading { align-items: start; display: flex; justify-content: space-between; }
 .monthly-bars-panel { margin-top: 17px; }
 .trend-controls { align-items: end; display: flex; gap: 18px; }
 .bar-chart-legend { color: var(--muted); display: flex; font-size: 12px; font-weight: 700; gap: 14px; }
