@@ -48,6 +48,11 @@ body.show-trends .dashboard-section { display: none; }
 .trends-heading p:not(.eyebrow) { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
 .trends-line-card { margin-bottom: 17px; }
 .trend-line-heading { align-items: start; display: flex; justify-content: space-between; }
+.trends-line-card .cash-flow-chart polyline { stroke-width: 3; }
+.trends-line-card #trend-income-path { stroke: #8ee287; }
+.trends-line-card #trend-expense-path { stroke: #ee8069; }
+.trends-line-card #trend-income-area { fill: #79d87922; }
+.trends-line-card #trend-expense-area { fill: #ee806922; }
 .monthly-bars-panel { margin-top: 17px; }
 .trend-controls { align-items: end; display: flex; gap: 18px; }
 .bar-chart-legend { color: var(--muted); display: flex; font-size: 12px; font-weight: 700; gap: 14px; }

@@ -10,7 +10,6 @@ let editingEntry = null;
 let passwordRecovery = false;
 let selectedPeriod = '30D';
 let smoothPaycheques = false;
-let trendFlowType = 'income';
 const modal = document.querySelector('#modal');
 const authModal = document.querySelector('#auth-modal');
 const defaultCategories = ['Food', 'Rent & home', 'Car', 'Entertainment', 'Shopping', 'Paycheque', 'Other'];
@@ -235,39 +234,41 @@ function renderMonthlyCashFlowBars() {
 }
 
 function renderTrendLineChart() {
-  const type = trendFlowType;
   const category = document.querySelector('#trend-category-filter').value;
   const today = new Date();
   const start = new Date(today.getFullYear(), today.getMonth() - 11, 1, 12);
   const end = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12);
   const dateKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  const dailyTotals = {};
-  entries.filter(entry => entry.type === type && (!category || entry.category === category)).forEach(entry => {
-    if (entry.transaction_date >= dateKey(start) && entry.transaction_date <= dateKey(end)) dailyTotals[entry.transaction_date] = (dailyTotals[entry.transaction_date] || 0) + Number(entry.amount);
+  const dailyTotals = { income: {}, expense: {} };
+  entries.filter(entry => (!category || entry.category === category)).forEach(entry => {
+    if (entry.transaction_date >= dateKey(start) && entry.transaction_date <= dateKey(end)) dailyTotals[entry.type][entry.transaction_date] = (dailyTotals[entry.type][entry.transaction_date] || 0) + Number(entry.amount);
   });
-  const points = [];
-  let cumulative = 0;
+  const points = { income: [], expense: [] };
+  const cumulative = { income: 0, expense: 0 };
   for (const date = new Date(start); date <= end; date.setDate(date.getDate() + 1)) {
     const key = dateKey(date);
-    cumulative += dailyTotals[key] || 0;
-    points.push({ key, value: cumulative });
+    for (const type of ['income', 'expense']) {
+      cumulative[type] += dailyTotals[type][key] || 0;
+      points[type].push({ key, value: cumulative[type] });
+    }
   }
-  const line = document.querySelector('#trend-line-path');
-  const area = document.querySelector('#trend-line-area');
+  const allValues = [...points.income, ...points.expense].map(point => point.value);
+  const low = Math.min(...allValues, 0);
+  const high = Math.max(...allValues, 0);
+  const spread = high - low || 1;
+  const coordinates = type => points[type].map((point, index) => ({ x: 20 + (560 * index) / Math.max(points[type].length - 1, 1), y: 130 - ((point.value - low) / spread) * 100 }));
+  const setSeries = (type, pathId, areaId) => {
+    const series = coordinates(type);
+    const pointString = series.map(point => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
+    document.querySelector(`#${pathId}`).setAttribute('points', pointString);
+    document.querySelector(`#${areaId}`).setAttribute('d', `M${series[0].x.toFixed(1)},140 L${pointString.replaceAll(' ', ' L')} L${series[series.length - 1].x.toFixed(1)},140 Z`);
+  };
+  setSeries('income', 'trend-income-path', 'trend-income-area');
+  setSeries('expense', 'trend-expense-path', 'trend-expense-area');
   const zeroLine = document.querySelector('#trend-line-zero-line');
   const empty = document.querySelector('#trend-line-empty');
-  const values = points.map(point => point.value);
-  const low = Math.min(...values, 0);
-  const high = Math.max(...values, 0);
-  const spread = high - low || 1;
-  const coordinates = points.map((point, index) => ({ x: 20 + (560 * index) / Math.max(points.length - 1, 1), y: 130 - ((point.value - low) / spread) * 100 }));
-  const pointString = coordinates.map(point => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
-  line.setAttribute('points', pointString);
-  area.setAttribute('d', `M${coordinates[0].x.toFixed(1)},140 L${pointString.replaceAll(' ', ' L')} L${coordinates[coordinates.length - 1].x.toFixed(1)},140 Z`);
   zeroLine.setAttribute('visibility', 'hidden');
-  empty.hidden = Object.keys(dailyTotals).length > 0;
-  document.querySelector('#trend-line-title').textContent = type === 'income' ? 'Income' : 'Expenses';
-  document.querySelector('#trend-line-chart').setAttribute('aria-label', `${type === 'income' ? 'Income' : 'Expenses'} over time`);
+  empty.hidden = Object.keys(dailyTotals.income).length > 0 || Object.keys(dailyTotals.expense).length > 0;
   document.querySelector('#trend-line-start').textContent = start.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
   document.querySelector('#trend-line-end').textContent = end.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
 }
@@ -442,7 +443,6 @@ document.querySelector('#transaction-list').onclick = event => {
 
 document.querySelector('#transaction-category-filter').onchange = render;
 document.querySelector('#trend-category-filter').onchange = () => { renderMonthlyCashFlowBars(); renderTrendLineChart(); };
-document.querySelector('#trend-flow-type').onchange = event => { trendFlowType = event.target.value; renderTrendLineChart(); };
 document.querySelector('.period-selector').onclick = event => {
   const button = event.target.closest('button[data-period]');
   if (!button) return;
