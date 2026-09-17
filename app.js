@@ -10,6 +10,7 @@ let editingEntry = null;
 let passwordRecovery = false;
 let selectedPeriod = '30D';
 let smoothPaycheques = false;
+let trendPieMonth = '';
 const modal = document.querySelector('#modal');
 const authModal = document.querySelector('#auth-modal');
 const defaultCategories = ['Food', 'Rent & home', 'Car', 'Entertainment', 'Shopping', 'Paycheque', 'Other'];
@@ -246,6 +247,40 @@ function renderTrendLineChart() {
   document.querySelector('#trend-line-end').textContent = end.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+function renderTrendPieBreakdowns() {
+  const select = document.querySelector('#trend-pie-month');
+  const today = new Date();
+  const months = Array.from({ length: 12 }, (_, index) => {
+    const date = new Date(today.getFullYear(), today.getMonth() - index, 1, 12);
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    return { key, label: date.toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) };
+  });
+  if (!months.some(month => month.key === trendPieMonth)) trendPieMonth = months[0].key;
+  select.innerHTML = months.map(month => `<option value="${month.key}">${month.label}</option>`).join('');
+  select.value = trendPieMonth;
+  ['expense', 'income'].forEach(type => {
+    const totals = entries.filter(entry => entry.type === type && entry.transaction_date.startsWith(trendPieMonth)).reduce((byCategory, entry) => {
+      const category = type === 'income' && entry.category.trim().toLowerCase() === 'paycheque' ? (entry.description?.trim() || 'Unlabelled paycheque') : entry.category;
+      byCategory[category] = (byCategory[category] || 0) + Number(entry.amount);
+      return byCategory;
+    }, {});
+    const items = Object.entries(totals).sort(([, left], [, right]) => right - left);
+    const total = items.reduce((sum, [, amount]) => sum + amount, 0);
+    const donut = document.querySelector(`#trend-${type}-donut`);
+    const legend = document.querySelector(`#trend-${type}-legend`);
+    document.querySelector(`#trend-${type}-donut-total`).textContent = currency(total);
+    if (!total) {
+      donut.style.background = '#edf0ec';
+      legend.innerHTML = `<p class="empty-state">No ${type} this month.</p>`;
+      return;
+    }
+    const colours = ['#4b9b68', '#aadf8d', '#f2b05d', '#ee8069', '#8fa7d6', '#b58ac7', '#89c8c2'];
+    let start = 0;
+    donut.style.background = `conic-gradient(${items.map(([, amount], index) => { const end = start + (amount / total) * 100; const segment = `${colours[index % colours.length]} ${start}% ${end}%`; start = end; return segment; }).join(', ')})`;
+    legend.innerHTML = items.map(([category, amount], index) => `<p><i style="background:${colours[index % colours.length]}"></i>${escapeHtml(category)} <b>${currency(amount)} (${Math.round((amount / total) * 100)}%)</b></p>`).join('');
+  });
+}
+
 function showTrends(show) {
   document.body.classList.toggle('show-trends', show);
   document.querySelector('#trends-screen').hidden = !show;
@@ -253,6 +288,7 @@ function showTrends(show) {
     document.body.classList.remove('show-settings');
     document.querySelector('#settings-screen').hidden = true;
     renderTrendLineChart();
+    renderTrendPieBreakdowns();
   }
 }
 
@@ -330,6 +366,7 @@ function render() {
   renderExpenseBreakdown();
   renderCashFlowChart();
   renderTrendLineChart();
+  renderTrendPieBreakdowns();
 }
 
 async function loadTransactions() {
@@ -414,6 +451,7 @@ document.querySelector('#transaction-list').onclick = event => {
 
 document.querySelector('#transaction-category-filter').onchange = render;
 document.querySelector('#trend-category-filter').onchange = renderTrendLineChart;
+document.querySelector('#trend-pie-month').onchange = event => { trendPieMonth = event.target.value; renderTrendPieBreakdowns(); };
 document.querySelector('.period-selector').onclick = event => {
   const button = event.target.closest('button[data-period]');
   if (!button) return;

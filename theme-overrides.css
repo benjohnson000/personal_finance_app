@@ -48,6 +48,8 @@ body.show-trends .dashboard-section { display: none; }
 .trends-heading p:not(.eyebrow) { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
 .trends-line-card { margin-bottom: 17px; }
 .trend-line-heading { align-items: start; display: flex; justify-content: space-between; }
+.trend-pie-toolbar { display: flex; justify-content: flex-end; margin: 17px 0; }
+.trends-breakdown-grid { margin-top: 0; }
 .trends-line-card .cash-flow-chart polyline { stroke-width: 3; }
 .trends-line-card #trend-income-path { stroke: #8ee287; }
 .trends-line-card #trend-expense-path { stroke: #ee8069; }
