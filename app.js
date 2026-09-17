@@ -287,14 +287,21 @@ function renderCategoryShareChart() {
     const date = new Date(today.getFullYear(), today.getMonth() - 11 + index, 1, 12);
     return { key: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`, label: date.toLocaleDateString('en-CA', { month: 'short' }) };
   });
-  const categories = [...new Set(entries.filter(entry => entry.type === 'expense').map(entry => entry.category))].sort();
-  const colours = ['#4b9b68', '#aadf8d', '#f2b05d', '#ee8069', '#8fa7d6', '#b58ac7', '#89c8c2'];
-  const totals = months.map(month => categories.map(category => entries.filter(entry => entry.type === 'expense' && entry.category === category && entry.transaction_date.startsWith(month.key)).reduce((sum, entry) => sum + Number(entry.amount), 0)));
+  const expenseEntries = entries.filter(entry => entry.type === 'expense');
+  const categoryTotals = expenseEntries.reduce((totals, entry) => {
+    totals[entry.category] = (totals[entry.category] || 0) + Number(entry.amount);
+    return totals;
+  }, {});
+  const topCategories = Object.entries(categoryTotals).sort(([, left], [, right]) => right - left).slice(0, 5).map(([category]) => category);
+  const hasOther = Object.keys(categoryTotals).some(category => !topCategories.includes(category));
+  const categories = hasOther ? [...topCategories, 'Other'] : topCategories;
+  const colours = ['#4b9b68', '#aadf8d', '#f2b05d', '#ee8069', '#8fa7d6', '#718078'];
+  const totals = months.map(month => categories.map(category => expenseEntries.filter(entry => entry.transaction_date.startsWith(month.key) && (category === 'Other' ? !topCategories.includes(entry.category) : entry.category === category)).reduce((sum, entry) => sum + Number(entry.amount), 0)));
   const container = document.querySelector('#category-share-chart');
   if (!categories.length) { container.innerHTML = '<p class="empty-state">No expense entries yet.</p>'; return; }
   const shares = totals.map(month => { const total = month.reduce((sum, value) => sum + value, 0); return month.map(value => total ? (value / total) * 100 : 0); });
   const x = index => 20 + (560 * index) / 11;
-  const y = value => 130 - value;
+  const y = value => 130 - (value / 100) * 130;
   let lower = Array(12).fill(0);
   const areas = categories.map((category, categoryIndex) => {
     const upper = shares.map(month => month.slice(0, categoryIndex + 1).reduce((sum, value) => sum + value, 0));
