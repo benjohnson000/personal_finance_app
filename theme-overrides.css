@@ -50,6 +50,18 @@ body.show-trends .dashboard-section { display: none; }
 .trend-line-heading { align-items: start; display: flex; justify-content: space-between; }
 .trend-pie-toolbar { display: flex; justify-content: flex-end; margin: 17px 0; }
 .trends-breakdown-grid { margin-top: 0; }
+.category-share-panel { margin-top: 17px; }
+.chart-subtitle { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+.category-share-chart { margin-top: 26px; }
+.share-plot { height: 255px; padding-left: 40px; position: relative; }
+.share-plot svg { bottom: 28px; height: calc(100% - 28px); left: 40px; overflow: visible; position: absolute; right: 0; width: calc(100% - 40px); }
+.share-grid { bottom: 28px; left: 40px; position: absolute; right: 0; top: 0; }
+.share-grid-line { border-top: 1px dotted var(--line); left: 0; position: absolute; right: 0; }
+.share-grid-line span { color: var(--muted); font-size: 10px; left: -35px; position: absolute; top: -7px; }
+.share-labels { bottom: 0; color: var(--muted); display: grid; font-size: 11px; grid-template-columns: repeat(12, 1fr); left: 40px; position: absolute; right: 0; text-align: center; }
+.share-legend { color: var(--muted); display: flex; flex-wrap: wrap; font-size: 12px; font-weight: 700; gap: 12px 18px; margin: 8px 0 0 40px; }
+.share-legend span { align-items: center; display: flex; gap: 6px; }
+.share-legend i { border-radius: 50%; height: 8px; width: 8px; }
 .trends-line-card .cash-flow-chart polyline { stroke-width: 3; }
 .trends-line-card #trend-income-path { stroke: #8ee287; }
 .trends-line-card #trend-expense-path { stroke: #ee8069; }
