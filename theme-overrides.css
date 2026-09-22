@@ -50,6 +50,19 @@ body.show-trends .dashboard-section { display: none; }
 .trend-line-heading { align-items: start; display: flex; justify-content: space-between; }
 .trend-pie-toolbar { display: flex; justify-content: flex-end; margin: 17px 0; }
 .trends-breakdown-grid { margin-top: 0; }
+.moving-average-screen { margin-top: 17px; }
+.moving-average-chart { height: 190px; margin-top: 20px; position: relative; }
+.moving-average-chart svg { height: 155px; overflow: visible; width: 100%; }
+.moving-average-chart polyline { fill: none; stroke: var(--muted); stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+#moving-average-daily-path { opacity: .35; stroke-width: 1.5; }
+#moving-average-average-path { stroke: #f2b05d; stroke-width: 3; }
+.moving-average-chart p { color: var(--muted); font-size: 13px; left: 0; margin: 0; position: absolute; text-align: center; top: 55px; width: 100%; }
+.moving-average-chart p[hidden] { display: none; }
+.moving-average-legend { color: var(--muted); display: flex; font-size: 12px; font-weight: 700; gap: 16px; margin-top: -10px; }
+.moving-average-legend span { align-items: center; display: flex; gap: 6px; }
+.moving-average-legend i { border-radius: 50%; height: 8px; width: 8px; }
+.daily-dot { background: var(--muted); }
+.average-dot { background: #f2b05d; }
 .trends-line-card .cash-flow-chart polyline { stroke-width: 3; }
 .trends-line-card #trend-income-path { stroke: #8ee287; }
 .trends-line-card #trend-expense-path { stroke: #ee8069; }

@@ -11,6 +11,7 @@ let passwordRecovery = false;
 let selectedPeriod = '30D';
 let smoothPaycheques = false;
 let trendPieMonth = '';
+let movingAverageType = 'expense';
 const modal = document.querySelector('#modal');
 const authModal = document.querySelector('#auth-modal');
 const defaultCategories = ['Food', 'Rent & home', 'Car', 'Entertainment', 'Shopping', 'Paycheque', 'Other'];
@@ -290,12 +291,39 @@ function renderTrendPieBreakdowns() {
   });
 }
 
+function renderMovingAverageChart() {
+  const categorySelect = document.querySelector('#moving-average-category');
+  const selectedCategory = categorySelect.value;
+  const categories = [...new Set(entries.map(entry => entry.category))].sort();
+  categorySelect.innerHTML = `<option value="">All categories</option>${categories.map(category => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join('')}`;
+  if (categories.includes(selectedCategory)) categorySelect.value = selectedCategory;
+  const today = new Date();
+  const start = new Date(today.getFullYear(), today.getMonth() - 11, 1, 12);
+  const end = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12);
+  const dateKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const daily = [];
+  for (const date = new Date(start); date <= end; date.setDate(date.getDate() + 1)) {
+    const key = dateKey(date);
+    daily.push(entries.filter(entry => entry.type === movingAverageType && (!categorySelect.value || entry.category === categorySelect.value) && entry.transaction_date === key).reduce((sum, entry) => sum + Number(entry.amount), 0));
+  }
+  const average = daily.map((_, index) => daily.slice(Math.max(0, index - 29), index + 1).reduce((sum, value) => sum + value, 0) / Math.min(index + 1, 30));
+  const maximum = Math.max(...daily, ...average, 1);
+  const points = values => values.map((value, index) => `${(20 + (560 * index) / Math.max(values.length - 1, 1)).toFixed(1)},${(130 - (value / maximum) * 100).toFixed(1)}`).join(' ');
+  document.querySelector('#moving-average-daily-path').setAttribute('points', points(daily));
+  document.querySelector('#moving-average-average-path').setAttribute('points', points(average));
+  document.querySelector('#moving-average-empty').hidden = daily.some(value => value > 0);
+  document.querySelector('#moving-average-start').textContent = start.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
+  document.querySelector('#moving-average-end').textContent = end.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
 function showTrends(show) {
   document.body.classList.toggle('show-trends', show);
   document.querySelector('#trends-screen').hidden = !show;
+  document.querySelector('#moving-average-screen').hidden = !show;
   if (show) {
     document.body.classList.remove('show-settings');
     document.querySelector('#settings-screen').hidden = true;
+    document.querySelector('#moving-average-screen').hidden = false;
     renderTrendLineChart();
     renderTrendPieBreakdowns();
   }
@@ -307,6 +335,7 @@ function showSettings(show) {
   if (show) {
     document.body.classList.remove('show-trends');
     document.querySelector('#trends-screen').hidden = true;
+    document.querySelector('#moving-average-screen').hidden = true;
     document.querySelector('#category-message').textContent = '';
   }
 }
@@ -376,6 +405,7 @@ function render() {
   renderCashFlowChart();
   renderTrendLineChart();
   renderTrendPieBreakdowns();
+  renderMovingAverageChart();
 }
 
 async function loadTransactions() {
@@ -460,6 +490,8 @@ document.querySelector('#transaction-list').onclick = event => {
 
 document.querySelector('#transaction-category-filter').onchange = render;
 document.querySelector('#trend-category-filter').onchange = renderTrendLineChart;
+document.querySelector('#moving-average-category').onchange = renderMovingAverageChart;
+document.querySelector('#moving-average-type').onchange = event => { movingAverageType = event.target.value; renderMovingAverageChart(); };
 document.querySelector('#trend-pie-month').onchange = event => { trendPieMonth = event.target.value; renderTrendPieBreakdowns(); };
 document.querySelector('.period-selector').onclick = event => {
   const button = event.target.closest('button[data-period]');
