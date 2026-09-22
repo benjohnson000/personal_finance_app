@@ -241,8 +241,17 @@ function renderTrendLineChart() {
   setSeries('expense', 'trend-expense-path', 'trend-expense-area');
   const zeroLine = document.querySelector('#trend-line-zero-line');
   const empty = document.querySelector('#trend-line-empty');
+  const hasIncome = Object.keys(dailyTotals.income).length > 0;
+  const hasExpenses = Object.keys(dailyTotals.expense).length > 0;
+  document.querySelector('#trend-income-path').setAttribute('visibility', hasIncome ? 'visible' : 'hidden');
+  document.querySelector('#trend-income-area').setAttribute('visibility', hasIncome ? 'visible' : 'hidden');
+  document.querySelector('#trend-expense-path').setAttribute('visibility', hasExpenses ? 'visible' : 'hidden');
+  document.querySelector('#trend-expense-area').setAttribute('visibility', hasExpenses ? 'visible' : 'hidden');
+  const legendItems = document.querySelectorAll('.trends-line-card .bar-chart-legend span');
+  if (legendItems[0]) legendItems[0].style.display = hasIncome ? 'flex' : 'none';
+  if (legendItems[1]) legendItems[1].style.display = hasExpenses ? 'flex' : 'none';
   zeroLine.setAttribute('visibility', 'hidden');
-  empty.hidden = Object.keys(dailyTotals.income).length > 0 || Object.keys(dailyTotals.expense).length > 0;
+  empty.hidden = hasIncome || hasExpenses;
   document.querySelector('#trend-line-start').textContent = start.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
   document.querySelector('#trend-line-end').textContent = end.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
 }
