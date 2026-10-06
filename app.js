@@ -11,12 +11,14 @@ let passwordRecovery = false;
 let selectedPeriod = '30D';
 let velocityPeriod = '90D';
 let velocityAverageDays = 7;
+let ignoredGraphCategories = JSON.parse(localStorage.getItem('ledgerly-ignored-graph-categories') || '[]');
 let smoothPaycheques = false;
 let trendPieMonth = '';
 const modal = document.querySelector('#modal');
 const authModal = document.querySelector('#auth-modal');
 const defaultCategories = ['Food', 'Rent & home', 'Car', 'Entertainment', 'Shopping', 'Paycheque', 'Other'];
 const periodLabels = { '1D': 'today', '7D': 'last 7 days', '30D': 'last 30 days', YTD: 'year to date', '1YR': 'last year', ALL: 'all time' };
+const isIncludedInAllCategoryGraph = entry => !ignoredGraphCategories.includes(categories.find(category => category.name === entry.category)?.id);
 
 function setDarkMode(enabled) {
   document.body.classList.toggle('dark-mode', enabled);
@@ -139,7 +141,7 @@ function renderCashFlowChart() {
   const endDate = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
   const dateToString = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   const dailyTotals = {};
-  entries.forEach(entry => {
+  entries.filter(isIncludedInAllCategoryGraph).forEach(entry => {
     const amount = entry.type === 'income' ? Number(entry.amount) : -Number(entry.amount);
     const isPaycheque = smoothPaycheques && entry.type === 'income' && entry.category.trim().toLowerCase() === 'paycheque';
     if (!isPaycheque) {
@@ -216,7 +218,7 @@ function renderTrendLineChart() {
   const end = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12);
   const dateKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   const dailyTotals = { income: {}, expense: {} };
-  entries.filter(entry => (!category || entry.category === category)).forEach(entry => {
+  entries.filter(entry => category ? entry.category === category : isIncludedInAllCategoryGraph(entry)).forEach(entry => {
     if (entry.transaction_date >= dateKey(start) && entry.transaction_date <= dateKey(end)) dailyTotals[entry.type][entry.transaction_date] = (dailyTotals[entry.type][entry.transaction_date] || 0) + Number(entry.amount);
   });
   const points = { income: [], expense: [] };
@@ -389,7 +391,7 @@ function renderCategoryFilter() {
 
 function renderCategories() {
   const list = document.querySelector('#category-list');
-  list.innerHTML = categories.map(category => `<div class="category-row"><input data-id="${category.id}" value="${escapeHtml(category.name)}" maxlength="40" aria-label="Category name" /><button type="button" class="save-category" data-id="${category.id}">Save</button><button type="button" class="remove-category" data-id="${category.id}">Remove</button></div>`).join('');
+  list.innerHTML = categories.map(category => `<div class="category-row"><input data-id="${category.id}" value="${escapeHtml(category.name)}" maxlength="40" aria-label="Category name" /><label class="ignore-graph"><input type="checkbox" class="ignore-graph-category" data-id="${category.id}" ${ignoredGraphCategories.includes(category.id) ? 'checked' : ''} /> Ignore in all-category graphs</label><button type="button" class="save-category" data-id="${category.id}">Save</button><button type="button" class="remove-category" data-id="${category.id}">Remove</button></div>`).join('');
   renderCategoryOptions();
   renderCategoryFilter();
 }
@@ -573,6 +575,13 @@ document.querySelector('#category-form').onsubmit = async event => {
 };
 
 document.querySelector('#category-list').onclick = async event => {
+  const toggle = event.target.closest('.ignore-graph-category');
+  if (toggle) {
+    ignoredGraphCategories = toggle.checked ? [...new Set([...ignoredGraphCategories, toggle.dataset.id])] : ignoredGraphCategories.filter(id => id !== toggle.dataset.id);
+    localStorage.setItem('ledgerly-ignored-graph-categories', JSON.stringify(ignoredGraphCategories));
+    renderCashFlowChart(); renderTrendLineChart();
+    return;
+  }
   const button = event.target.closest('button');
   if (!button) return;
   const id = button.dataset.id;
