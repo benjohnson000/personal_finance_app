@@ -14,6 +14,7 @@ let velocityAverageDays = 7;
 let ignoredGraphCategories = JSON.parse(localStorage.getItem('ledgerly-ignored-graph-categories') || '[]');
 let smoothPaycheques = false;
 let trendPieMonth = '';
+let trendCashFlowPeriod = '1YR';
 const modal = document.querySelector('#modal');
 const authModal = document.querySelector('#auth-modal');
 const defaultCategories = ['Food', 'Rent & home', 'Car', 'Entertainment', 'Shopping', 'Paycheque', 'Other'];
@@ -208,14 +209,30 @@ function renderCashFlowChart() {
 
 function renderTrendLineChart() {
   const categoryFilter = document.querySelector('#trend-category-filter');
+  const controls = document.querySelector('.trends-line-card .trend-controls');
+  if (!document.querySelector('#trend-cash-flow-period')) {
+    const periodControl = document.createElement('label');
+    periodControl.className = 'transaction-filter';
+    periodControl.innerHTML = 'Time frame<select id="trend-cash-flow-period"><option value="1D">1 day</option><option value="7D">7 days</option><option value="30D">30 days</option><option value="YTD">Year to date</option><option value="1YR" selected>1 year</option><option value="ALL">All time</option></select>';
+    periodControl.querySelector('select').value = trendCashFlowPeriod;
+    periodControl.querySelector('select').onchange = event => { trendCashFlowPeriod = event.target.value; renderTrendLineChart(); };
+    controls.prepend(periodControl);
+  }
   const selectedCategory = categoryFilter.value;
   const categoriesInChart = [...new Set(entries.map(entry => entry.category))].sort();
   categoryFilter.innerHTML = `<option value="">All categories</option>${categoriesInChart.map(category => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join('')}`;
   if (categoriesInChart.includes(selectedCategory)) categoryFilter.value = selectedCategory;
   const category = categoryFilter.value;
   const today = new Date();
-  const start = new Date(today.getFullYear(), today.getMonth() - 11, 1, 12);
   const end = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12);
+  const start = new Date(end);
+  const allDates = entries.map(entry => entry.transaction_date).sort();
+  if (trendCashFlowPeriod === '1D') start.setDate(start.getDate());
+  if (trendCashFlowPeriod === '7D') start.setDate(start.getDate() - 6);
+  if (trendCashFlowPeriod === '30D') start.setDate(start.getDate() - 29);
+  if (trendCashFlowPeriod === 'YTD') start.setMonth(0, 1);
+  if (trendCashFlowPeriod === '1YR') start.setDate(start.getDate() - 364);
+  if (trendCashFlowPeriod === 'ALL' && allDates.length) start.setTime(new Date(`${allDates[0]}T12:00:00`).getTime());
   const dateKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   const dailyTotals = { income: {}, expense: {} };
   entries.filter(entry => category ? entry.category === category : isIncludedInAllCategoryGraph(entry)).forEach(entry => {
