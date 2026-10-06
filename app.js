@@ -362,7 +362,6 @@ function renderSpendingVelocity() {
 }
 
 function showTrends(show) {
-  if (show) document.querySelector('#mobile-page-selector')?.setAttribute('value', 'trends');
   document.body.classList.toggle('show-trends', show);
   if (show) document.body.classList.remove('show-monthly');
   document.querySelector('#trends-screen').hidden = !show;
@@ -388,21 +387,10 @@ function setupMonthlyPage() {
   button.className = 'settings-button'; button.id = 'open-monthly'; button.type = 'button'; button.hidden = !currentUser; button.textContent = 'Monthly';
   button.onclick = () => showMonthly(true);
   document.querySelector('.account-actions').insertBefore(button, document.querySelector('#open-settings'));
-  const selector = document.createElement('select');
-  selector.id = 'mobile-page-selector'; selector.className = 'mobile-page-selector'; selector.setAttribute('aria-label', 'Navigate to page'); selector.hidden = !currentUser;
-  selector.innerHTML = '<option value="ledger">Ledger</option><option value="trends">Trends</option><option value="monthly">Monthly</option><option value="settings">Settings</option>';
-  selector.onchange = event => {
-    if (event.target.value === 'ledger') { showTrends(false); showMonthly(false); showSettings(false); }
-    if (event.target.value === 'trends') showTrends(true);
-    if (event.target.value === 'monthly') showMonthly(true);
-    if (event.target.value === 'settings') showSettings(true);
-  };
-  document.querySelector('.account-actions').prepend(selector);
 }
 
 function showMonthly(show) {
   setupMonthlyPage();
-  if (show) document.querySelector('#mobile-page-selector').value = 'monthly';
   document.body.classList.toggle('show-monthly', show);
   document.querySelector('#monthly-screen').hidden = !show;
   if (show) {
@@ -411,7 +399,6 @@ function showMonthly(show) {
 }
 
 function showSettings(show) {
-  if (show) document.querySelector('#mobile-page-selector')?.setAttribute('value', 'settings');
   document.body.classList.toggle('show-settings', show);
   if (show) document.body.classList.remove('show-monthly');
   document.querySelector('#settings-screen').hidden = !show;
@@ -510,7 +497,6 @@ async function updateSession() {
   document.querySelector('#open-trends').hidden = !currentUser;
   setupMonthlyPage();
   document.querySelector('#open-monthly').hidden = !currentUser;
-  document.querySelector('#mobile-page-selector').hidden = !currentUser;
   if (!currentUser) { showTrends(false); showSettings(false); }
   await loadCategories();
   await loadTransactions();
