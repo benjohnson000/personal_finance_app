@@ -61,6 +61,11 @@ body.show-trends .dashboard-section { display: none; }
 .bar-chart-legend i { border-radius: 50%; height: 8px; width: 8px; }
 .income-bar { background: #4b9b68; }
 .expense-bar { background: #ee8069; }
+.chart-note { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+.velocity-card { margin-bottom: 17px; }
+.velocity-average { fill: none; stroke: #ee8069; stroke-linecap: round; stroke-linejoin: round; stroke-width: 3; }
+.velocity-bar { fill: #b8dfaa; }
+.average-line { background: #ee8069; }
 @media (max-width: 700px) {
   .trends-screen { margin-top: 35px; }
   .trends-heading { align-items: start; gap: 18px; }

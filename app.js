@@ -290,12 +290,33 @@ function renderTrendPieBreakdowns() {
   });
 }
 
+function renderSpendingVelocity() {
+  const container = document.querySelector('#spending-velocity-chart');
+  const end = new Date(); end.setHours(12, 0, 0, 0);
+  const days = Array.from({ length: 90 }, (_, index) => {
+    const date = new Date(end); date.setDate(end.getDate() - 89 + index);
+    const key = date.toISOString().slice(0, 10);
+    return { key, label: date.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }), amount: entries.filter(entry => entry.type === 'expense' && entry.transaction_date === key).reduce((sum, entry) => sum + Number(entry.amount), 0) };
+  });
+  const values = days.map((day, index) => ({ ...day, average: days.slice(Math.max(0, index - 6), index + 1).reduce((sum, value) => sum + value.amount, 0) / Math.min(index + 1, 7) }));
+  const maximum = Math.max(...values.flatMap(day => [day.amount, day.average]), 1);
+  const targetStep = maximum / 4; const magnitude = 10 ** Math.floor(Math.log10(targetStep));
+  const step = [1, 2, 2.5, 5, 10].find(value => value * magnitude >= targetStep) * magnitude; const scaleMaximum = step * 4;
+  const x = index => (index * 1000) / Math.max(values.length - 1, 1); const y = value => 100 - (value / scaleMaximum) * 100;
+  const bars = values.map((day, index) => `<rect class="velocity-bar" x="${x(index) - 2}" y="${y(day.amount)}" width="4" height="${100 - y(day.amount)}"><title>${day.label}: ${currency(day.amount)}</title></rect>`).join('');
+  const points = values.map((day, index) => `${x(index).toFixed(1)},${y(day.average).toFixed(1)}`).join(' ');
+  const labels = [values[0], values[29], values[59], values[89]].map(day => `<span>${day.label}</span>`).join('');
+  container.innerHTML = `<svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="Daily spending with seven day average">${bars}<polyline class="velocity-average" points="${points}"/></svg><div class="cash-flow-labels">${labels}</div>`;
+}
+
 function showTrends(show) {
   document.body.classList.toggle('show-trends', show);
   document.querySelector('#trends-screen').hidden = !show;
+  document.querySelector('#spending-velocity-panel').hidden = !show;
   if (show) {
     document.body.classList.remove('show-settings');
     document.querySelector('#settings-screen').hidden = true;
+    renderSpendingVelocity();
     renderTrendLineChart();
     renderTrendPieBreakdowns();
   }
