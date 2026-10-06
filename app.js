@@ -362,7 +362,7 @@ function renderSpendingVelocity() {
 }
 
 function showTrends(show) {
-  if (show) { const selector = document.querySelector('#mobile-page-selector'); if (selector) selector.value = 'trends'; }
+  if (show) document.querySelector('#mobile-page-selector')?.setAttribute('value', 'trends');
   document.body.classList.toggle('show-trends', show);
   if (show) document.body.classList.remove('show-monthly');
   document.querySelector('#trends-screen').hidden = !show;
@@ -411,7 +411,7 @@ function showMonthly(show) {
 }
 
 function showSettings(show) {
-  if (show) { const selector = document.querySelector('#mobile-page-selector'); if (selector) selector.value = 'settings'; }
+  if (show) document.querySelector('#mobile-page-selector')?.setAttribute('value', 'settings');
   document.body.classList.toggle('show-settings', show);
   if (show) document.body.classList.remove('show-monthly');
   document.querySelector('#settings-screen').hidden = !show;
