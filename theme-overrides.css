@@ -41,7 +41,7 @@ body.dark-mode .period-selector button[aria-pressed="true"] {
   }
 }
 
-body.show-trends .dashboard-section, body.show-monthly .dashboard-section, body.show-monthly #trends-screen, body.show-monthly #spending-velocity-panel, body.show-monthly #settings-screen { display: none; }
+body.show-trends .dashboard-section { display: none; }
 .trends-screen { margin-top: 54px; }
 .trends-heading { align-items: end; display: flex; justify-content: space-between; margin-bottom: 26px; }
 .trends-heading h1 { font: 600 34px 'Fraunces', serif; letter-spacing: -.7px; margin: 0; }

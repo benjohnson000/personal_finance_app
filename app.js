@@ -363,7 +363,6 @@ function renderSpendingVelocity() {
 
 function showTrends(show) {
   document.body.classList.toggle('show-trends', show);
-  if (show) document.body.classList.remove('show-monthly');
   document.querySelector('#trends-screen').hidden = !show;
   document.querySelector('#spending-velocity-panel').hidden = !show;
   if (show) {
@@ -380,7 +379,7 @@ function setupMonthlyPage() {
   const trends = document.querySelector('#trends-screen');
   const page = document.createElement('section');
   page.className = 'trends-screen'; page.id = 'monthly-screen'; page.hidden = true;
-  page.innerHTML = '';
+  page.innerHTML = '<div class="trends-heading"><div><p class="eyebrow">MONTHLY BREAKDOWN</p><h1>Monthly overview</h1><p>Explore income and expenses by month and category.</p></div></div>';
   page.append(document.querySelector('.trend-pie-toolbar'), document.querySelector('.trends-breakdown-grid'));
   trends.parentElement.insertBefore(page, trends);
   const button = document.createElement('button');
@@ -400,7 +399,6 @@ function showMonthly(show) {
 
 function showSettings(show) {
   document.body.classList.toggle('show-settings', show);
-  if (show) document.body.classList.remove('show-monthly');
   document.querySelector('#settings-screen').hidden = !show;
   if (show) {
     document.body.classList.remove('show-trends');
