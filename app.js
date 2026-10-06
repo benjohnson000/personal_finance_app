@@ -368,9 +368,32 @@ function showTrends(show) {
   if (show) {
     document.body.classList.remove('show-settings');
     document.querySelector('#settings-screen').hidden = true;
+    document.querySelector('#monthly-screen').hidden = true;
     renderSpendingVelocity();
     renderTrendLineChart();
-    renderTrendPieBreakdowns();
+  }
+}
+
+function setupMonthlyPage() {
+  if (document.querySelector('#monthly-screen')) return;
+  const trends = document.querySelector('#trends-screen');
+  const page = document.createElement('section');
+  page.className = 'trends-screen'; page.id = 'monthly-screen'; page.hidden = true;
+  page.innerHTML = '<div class="trends-heading"><div><p class="eyebrow">MONTHLY BREAKDOWN</p><h1>Monthly overview</h1><p>Explore income and expenses by month and category.</p></div></div>';
+  page.append(document.querySelector('.trend-pie-toolbar'), document.querySelector('.trends-breakdown-grid'));
+  trends.parentElement.insertBefore(page, trends);
+  const button = document.createElement('button');
+  button.className = 'settings-button'; button.id = 'open-monthly'; button.type = 'button'; button.hidden = !currentUser; button.textContent = 'Monthly';
+  button.onclick = () => showMonthly(true);
+  document.querySelector('.account-actions').insertBefore(button, document.querySelector('#open-settings'));
+}
+
+function showMonthly(show) {
+  setupMonthlyPage();
+  document.body.classList.toggle('show-monthly', show);
+  document.querySelector('#monthly-screen').hidden = !show;
+  if (show) {
+    showTrends(false); showSettings(false); renderTrendPieBreakdowns();
   }
 }
 
@@ -380,6 +403,7 @@ function showSettings(show) {
   if (show) {
     document.body.classList.remove('show-trends');
     document.querySelector('#trends-screen').hidden = true;
+    document.querySelector('#monthly-screen').hidden = true;
     document.querySelector('#category-message').textContent = '';
   }
 }
@@ -435,6 +459,7 @@ async function loadCategories() {
 }
 
 function render() {
+  setupMonthlyPage();
   const list = document.querySelector('#transaction-list');
   renderCategoryFilter();
   const selectedCategory = document.querySelector('#transaction-category-filter').value;
@@ -468,6 +493,8 @@ async function updateSession() {
   document.querySelector('#open-dashboard').hidden = !currentUser;
   document.querySelector('#open-settings').hidden = !currentUser;
   document.querySelector('#open-trends').hidden = !currentUser;
+  setupMonthlyPage();
+  document.querySelector('#open-monthly').hidden = !currentUser;
   if (!currentUser) { showTrends(false); showSettings(false); }
   await loadCategories();
   await loadTransactions();
@@ -486,7 +513,7 @@ document.querySelector('#open-modal').onclick = () => {
 document.querySelector('#close-modal').onclick = () => modal.classList.remove('show');
 document.querySelector('#open-settings').onclick = () => showSettings(true);
 document.querySelector('#open-trends').onclick = () => showTrends(true);
-document.querySelector('#open-dashboard').onclick = () => { showTrends(false); showSettings(false); };
+document.querySelector('#open-dashboard').onclick = () => { showTrends(false); showMonthly(false); showSettings(false); };
 document.querySelector('#dark-mode-toggle').onchange = event => setDarkMode(event.target.checked);
 document.querySelector('#smooth-paycheques-toggle').onchange = event => setSmoothPaycheques(event.target.checked);
 document.querySelector('#open-auth').onclick = () => {
