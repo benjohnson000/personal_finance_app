@@ -10,7 +10,6 @@ let editingEntry = null;
 let passwordRecovery = false;
 let selectedPeriod = '30D';
 let velocityPeriod = '90D';
-let velocityAverageDays = 7;
 let smoothPaycheques = false;
 let trendPieMonth = '';
 const modal = document.querySelector('#modal');
@@ -294,16 +293,6 @@ function renderTrendPieBreakdowns() {
 
 function renderSpendingVelocity() {
   const container = document.querySelector('#spending-velocity-chart');
-  const heading = document.querySelector('.velocity-card .trend-line-heading');
-  if (!document.querySelector('#velocity-average')) {
-    const control = document.createElement('label');
-    control.className = 'velocity-period-selector';
-    control.innerHTML = 'Moving average<select id="velocity-average"><option value="3">3 days</option><option value="7" selected>7 days</option><option value="14">14 days</option><option value="30">30 days</option></select>';
-    control.querySelector('select').value = String(velocityAverageDays);
-    control.querySelector('select').onchange = event => { velocityAverageDays = Number(event.target.value); renderSpendingVelocity(); };
-    heading.append(control);
-  }
-  document.querySelector('.velocity-card .chart-note').textContent = `Daily expenses with a ${velocityAverageDays}-day moving average.`;
   const end = new Date(); end.setHours(12, 0, 0, 0);
   const allDates = entries.map(entry => entry.transaction_date).sort();
   const start = new Date(end);
@@ -318,7 +307,7 @@ function renderSpendingVelocity() {
     const key = date.toISOString().slice(0, 10);
     return { key, label: date.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }), amount: entries.filter(entry => entry.type === 'expense' && entry.transaction_date === key).reduce((sum, entry) => sum + Number(entry.amount), 0) };
   });
-  const values = days.map((day, index) => ({ ...day, average: days.slice(Math.max(0, index - velocityAverageDays + 1), index + 1).reduce((sum, value) => sum + value.amount, 0) / Math.min(index + 1, velocityAverageDays) }));
+  const values = days.map((day, index) => ({ ...day, average: days.slice(Math.max(0, index - 6), index + 1).reduce((sum, value) => sum + value.amount, 0) / Math.min(index + 1, 7) }));
   const maximum = Math.max(...values.flatMap(day => [day.amount, day.average]), 1);
   const targetStep = maximum / 4; const magnitude = 10 ** Math.floor(Math.log10(targetStep));
   const step = [1, 2, 2.5, 5, 10].find(value => value * magnitude >= targetStep) * magnitude; const scaleMaximum = step * 4;
@@ -327,7 +316,7 @@ function renderSpendingVelocity() {
   const points = values.map((day, index) => `${x(index).toFixed(1)},${y(day.average).toFixed(1)}`).join(' ');
   const labelIndexes = [...new Set([0, Math.floor((values.length - 1) / 3), Math.floor((values.length - 1) * 2 / 3), values.length - 1])];
   const labels = labelIndexes.map(index => `<span>${values[index].label}</span>`).join('');
-  container.innerHTML = `<svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="Daily spending with moving average">${bars}<polyline class="velocity-average" points="${points}"/></svg><div class="cash-flow-labels">${labels}</div>`;
+  container.innerHTML = `<svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="Daily spending with seven day average">${bars}<polyline class="velocity-average" points="${points}"/></svg><div class="cash-flow-labels">${labels}</div>`;
 }
 
 function showTrends(show) {
