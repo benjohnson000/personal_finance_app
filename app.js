@@ -340,8 +340,11 @@ function renderTrendCategorySummary() {
     const difference = average ? ((previous - average) / average) * 100 : null;
     const differenceText = difference === null ? '—' : `${difference > 0 ? '+' : ''}${difference.toFixed(1)}%`;
     const differenceClass = difference === null ? 'muted' : difference > 0 ? 'trend-increase' : difference < 0 ? 'trend-decrease' : 'muted';
-    return `<tr><td>${escapeHtml(category)}</td><td><span class="trend-type ${type}">${type === 'income' ? 'Income' : 'Expenses'}</span></td><td>${currency(average)}</td><td>${currency(previous)}</td><td class="${differenceClass}">${differenceText}</td></tr>`;
-  })).join('');
+    return { category, type, html: `<tr><td>${escapeHtml(category)}</td><td><span class="trend-type ${type}">${type === 'income' ? 'Income' : 'Expenses'}</span></td><td>${currency(average)}</td><td>${currency(previous)}</td><td class="${differenceClass}">${differenceText}</td></tr>` };
+  })).sort((left, right) => {
+    const typeOrder = { income: 0, expense: 1 };
+    return typeOrder[left.type] - typeOrder[right.type] || left.category.localeCompare(right.category);
+  }).map(row => row.html).join('');
 
   section.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">CATEGORY SUMMARY</p><h2>Monthly averages</h2></div><p class="trend-summary-note">${availableMonthCount} month${availableMonthCount === 1 ? '' : 's'} available</p></div><div class="trend-summary-table-wrap"><table class="trend-summary-table"><thead><tr><th scope="col">Category</th><th scope="col">Type</th><th scope="col">Average monthly</th><th scope="col">Previous month</th><th scope="col">% Difference</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="empty-state">No transactions in the last 12 months.</td></tr>'}</tbody></table></div>`;
 }
