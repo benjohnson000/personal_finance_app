@@ -211,19 +211,12 @@ function renderTrendLineChart() {
   const categoryFilter = document.querySelector('#trend-category-filter');
   const controls = document.querySelector('.trends-line-card .trend-controls');
   if (!document.querySelector('#trend-cash-flow-period')) {
-    const periodControl = document.createElement('nav');
-    periodControl.id = 'trend-cash-flow-period';
-    periodControl.className = 'period-selector trend-period-selector';
-    periodControl.setAttribute('aria-label', 'Trend cash flow reporting period');
-    periodControl.innerHTML = [['1D', '1D'], ['7D', '7D'], ['30D', '30D'], ['YTD', 'YTD'], ['1YR', '1YR'], ['ALL', 'All-Time']].map(([value, label]) => `<button type="button" data-period="${value}" aria-pressed="${value === trendCashFlowPeriod}">${label}</button>`).join('');
-    periodControl.onclick = event => {
-      const button = event.target.closest('button');
-      if (!button) return;
-      trendCashFlowPeriod = button.dataset.period;
-      periodControl.querySelectorAll('button').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
-      renderTrendLineChart();
-    };
-    controls.parentElement.parentElement.prepend(periodControl);
+    const periodControl = document.createElement('label');
+    periodControl.className = 'transaction-filter';
+    periodControl.innerHTML = 'Time frame<select id="trend-cash-flow-period"><option value="1D">1 day</option><option value="7D">7 days</option><option value="30D">30 days</option><option value="YTD">Year to date</option><option value="1YR" selected>1 year</option><option value="ALL">All time</option></select>';
+    periodControl.querySelector('select').value = trendCashFlowPeriod;
+    periodControl.querySelector('select').onchange = event => { trendCashFlowPeriod = event.target.value; renderTrendLineChart(); };
+    controls.prepend(periodControl);
   }
   const selectedCategory = categoryFilter.value;
   const categoriesInChart = [...new Set(entries.map(entry => entry.category))].sort();
