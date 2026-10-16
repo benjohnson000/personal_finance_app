@@ -326,11 +326,7 @@ function renderSpendingVelocity() {
   const yAverage = value => 100 - (value / averageMaximum) * 100;
   const bars = values.map((day, index) => `<rect class="velocity-bar" x="${x(index) - 2}" y="${yBar(day.amount)}" width="4" height="${100 - yBar(day.amount)}"><title>${day.label}: ${currency(day.amount)}</title></rect>`).join('');
   const points = values.map((day, index) => `${x(index).toFixed(1)},${yAverage(day.average).toFixed(1)}`).join(' ');
-  const monthStartIndexes = values.reduce((indexes, day, index) => {
-    if (day.key.endsWith('-01')) indexes.push(index);
-    return indexes;
-  }, []);
-  const labelIndexes = [...new Set([0, ...monthStartIndexes, values.length - 1])].sort((left, right) => left - right);
+  const labelIndexes = [...new Set([0, Math.floor((values.length - 1) / 3), Math.floor((values.length - 1) * 2 / 3), values.length - 1])];
   const labels = labelIndexes.map(index => `<span>${values[index].label}</span>`).join('');
   container.innerHTML = `<svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="Daily spending with moving average">${bars}<polyline class="velocity-average" points="${points}"/></svg><div class="cash-flow-labels">${labels}</div>`;
 }
