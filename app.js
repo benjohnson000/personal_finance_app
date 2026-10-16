@@ -293,6 +293,50 @@ function renderTrendPieBreakdowns() {
   });
 }
 
+function renderTrendCategorySummary() {
+  const trendsScreen = document.querySelector('#trends-screen');
+  let section = document.querySelector('#trend-category-summary');
+  if (!section) {
+    section = document.createElement('section');
+    section.id = 'trend-category-summary';
+    section.className = 'panel trend-category-summary';
+    trendsScreen.append(section);
+  }
+
+  const today = new Date();
+  const monthCount = 12;
+  const start = new Date(today.getFullYear(), today.getMonth() - (monthCount - 1), 1, 12);
+  const dateKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const startKey = dateKey(start);
+  const endKey = dateKey(today);
+  const previousMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1, 12);
+  const previousMonthKey = `${previousMonth.getFullYear()}-${String(previousMonth.getMonth() + 1).padStart(2, '0')}`;
+  const categoryNames = [...new Set([...categories.map(category => category.name), ...entries.map(entry => entry.category)])].sort((left, right) => left.localeCompare(right));
+  const totals = categoryNames.reduce((result, category) => {
+    result[category] = { income: 0, expense: 0, previousIncome: 0, previousExpense: 0 };
+    return result;
+  }, {});
+
+  entries.filter(entry => entry.transaction_date >= startKey && entry.transaction_date <= endKey).forEach(entry => {
+    const category = entry.category;
+    if (!totals[category]) totals[category] = { income: 0, expense: 0, previousIncome: 0, previousExpense: 0 };
+    const amount = Number(entry.amount);
+    totals[category][entry.type] += amount;
+    if (entry.transaction_date.startsWith(previousMonthKey)) totals[category][`previous${entry.type[0].toUpperCase()}${entry.type.slice(1)}`] += amount;
+  });
+
+  const rows = Object.entries(totals).flatMap(([category, values]) => ['income', 'expense'].map(type => {
+    const average = values[type] / monthCount;
+    const previous = values[`previous${type[0].toUpperCase()}${type.slice(1)}`];
+    const difference = average ? ((previous - average) / average) * 100 : null;
+    const differenceText = difference === null ? '—' : `${difference > 0 ? '+' : ''}${difference.toFixed(1)}%`;
+    const differenceClass = difference === null ? 'muted' : difference > 0 ? 'trend-increase' : difference < 0 ? 'trend-decrease' : 'muted';
+    return `<tr><td>${escapeHtml(category)}</td><td><span class="trend-type ${type}">${type === 'income' ? 'Income' : 'Expenses'}</span></td><td>${currency(average)}</td><td>${currency(previous)}</td><td class="${differenceClass}">${differenceText}</td></tr>`;
+  })).join('');
+
+  section.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">CATEGORY SUMMARY</p><h2>Monthly averages</h2></div><p class="trend-summary-note">Last 12 months</p></div><div class="trend-summary-table-wrap"><table class="trend-summary-table"><thead><tr><th scope="col">Category</th><th scope="col">Type</th><th scope="col">Average monthly</th><th scope="col">Previous month</th><th scope="col">% Difference</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="empty-state">No transactions in the last 12 months.</td></tr>'}</tbody></table></div>`;
+}
+
 function showTrends(show) {
   document.body.classList.toggle('show-trends', show);
   document.querySelector('#trends-screen').hidden = !show;
@@ -301,6 +345,7 @@ function showTrends(show) {
     document.querySelector('#settings-screen').hidden = true;
     renderTrendLineChart();
     renderTrendPieBreakdowns();
+    renderTrendCategorySummary();
   }
 }
 
