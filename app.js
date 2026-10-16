@@ -357,7 +357,7 @@ function renderTrendCategorySummary() {
     return typeOrder[left.type] - typeOrder[right.type] || left.category.localeCompare(right.category);
   }).map(row => row.html).join('');
 
-  section.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">CATEGORY SUMMARY</p><h2>Monthly averages</h2></div><p class="trend-summary-note">${availableMonthCount} month${availableMonthCount === 1 ? '' : 's'} available</p></div><div class="trend-summary-table-wrap"><table class="trend-summary-table"><thead><tr><th scope="col">Category</th><th scope="col">Type</th><th scope="col">Average monthly</th><th scope="col">Previous month</th><th scope="col">% Difference</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="empty-state">No transactions in the last 12 months.</td></tr>'}</tbody></table></div>`;
+  section.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">CATEGORY SUMMARY</p><h2>Monthly averages</h2></div><p class="trend-summary-note">${availableMonthCount} month${availableMonthCount === 1 ? '' : 's'} available</p></div><div class="trend-summary-table-wrap"><table class="trend-summary-table"><thead><tr><th scope="col">Category</th><th scope="col">Type</th><th scope="col">Avg.</th><th scope="col">Prev.</th><th scope="col">% Diff.</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="empty-state">No transactions in the last 12 months.</td></tr>'}</tbody></table></div>`;
 }
 
 function showTrends(show) {
