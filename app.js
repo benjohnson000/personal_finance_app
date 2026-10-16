@@ -331,15 +331,12 @@ function renderTrendCategorySummary() {
     if (entry.transaction_date.startsWith(previousMonthKey)) totals[category][`previous${entry.type[0].toUpperCase()}${entry.type.slice(1)}`] += amount;
   });
 
-  const rows = Object.entries(totals).flatMap(([category, values]) => ['income', 'expense'].filter(type => {
-    const previous = values[`previous${type[0].toUpperCase()}${type.slice(1)}`];
-    return values[type] > 0 || previous > 0;
-  }).map(type => {
+  const rows = Object.entries(totals).flatMap(([category, values]) => ['income', 'expense'].map(type => {
     const average = values[type] / availableMonthCount;
     const previous = values[`previous${type[0].toUpperCase()}${type.slice(1)}`];
     const difference = average ? ((previous - average) / average) * 100 : null;
-    const differenceText = difference === null ? '—' : `${difference > 0 ? '+' : ''}${difference.toFixed(1)}%`;
-    const differenceClass = difference === null ? 'muted' : difference > 0 ? 'trend-increase' : difference < 0 ? 'trend-decrease' : 'muted';
+    const differenceText = previous === 0 || difference === null ? '-' : `${difference > 0 ? '+' : ''}${difference.toFixed(1)}%`;
+    const differenceClass = previous === 0 || difference === null ? 'muted' : difference > 0 ? 'trend-increase' : difference < 0 ? 'trend-decrease' : 'muted';
     return { category, type, html: `<tr><td>${escapeHtml(category)}</td><td><span class="trend-type ${type}">${type === 'income' ? 'Income' : 'Expenses'}</span></td><td>${currency(average)}</td><td>${currency(previous)}</td><td class="${differenceClass}">${differenceText}</td></tr>` };
   })).sort((left, right) => {
     const typeOrder = { income: 0, expense: 1 };
