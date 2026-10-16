@@ -4,6 +4,9 @@ const supabaseClient = window.supabase.createClient(
 );
 
 let entries = [];
+const initialLedgerEntryCount = 20;
+const ledgerPageSize = 100;
+let ledgerVisibleCount = initialLedgerEntryCount;
 let categories = [];
 let currentUser = null;
 let editingEntry = null;
@@ -363,14 +366,18 @@ async function loadCategories() {
 
 function render() {
   const list = document.querySelector('#transaction-list');
+  const loadMoreButton = document.querySelector('#load-more-transactions');
+  loadMoreButton.classList.add('text-button');
   renderCategoryFilter();
   const selectedCategory = document.querySelector('#transaction-category-filter').value;
-  const visibleEntries = selectedCategory ? entries.filter(entry => entry.category === selectedCategory) : entries;
+  const filteredEntries = selectedCategory ? entries.filter(entry => entry.category === selectedCategory) : entries;
+  const visibleEntries = filteredEntries.slice(0, ledgerVisibleCount);
   list.innerHTML = visibleEntries.length ? visibleEntries.map(entry => {
     const description = escapeHtml(entry.description || entry.category);
     const category = escapeHtml(entry.category);
     return `<div class="transaction"><span>${description}</span><span>${category}</span><span>${dateText(entry.transaction_date)}</span><span class="amount ${entry.type}">${entry.type === 'income' ? '+' : '−'}${currency(entry.amount)}</span><button class="edit-entry" data-id="${entry.id}" aria-label="Edit ${description}">Edit</button></div>`;
   }).join('') : `<p class="empty-state">${selectedCategory ? 'No transactions in this category yet.' : 'No entries yet. Add your first transaction to get started.'}</p>`;
+  loadMoreButton.hidden = visibleEntries.length >= filteredEntries.length;
   updateSummary();
   renderExpenseBreakdown();
   renderCashFlowChart();
@@ -383,6 +390,7 @@ async function loadTransactions() {
   const { data, error } = await supabaseClient.from('transactions').select('*').order('transaction_date', { ascending: false }).order('created_at', { ascending: false });
   if (error) { console.error(error); return; }
   entries = data || [];
+  ledgerVisibleCount = initialLedgerEntryCount;
   render();
 }
 
@@ -458,7 +466,14 @@ document.querySelector('#transaction-list').onclick = event => {
   modal.classList.add('show');
 };
 
-document.querySelector('#transaction-category-filter').onchange = render;
+document.querySelector('#transaction-category-filter').onchange = () => {
+  ledgerVisibleCount = initialLedgerEntryCount;
+  render();
+};
+document.querySelector('#load-more-transactions').onclick = () => {
+  ledgerVisibleCount += ledgerPageSize;
+  render();
+};
 document.querySelector('#trend-category-filter').onchange = renderTrendLineChart;
 document.querySelector('#trend-pie-month').onchange = event => { trendPieMonth = event.target.value; renderTrendPieBreakdowns(); };
 document.querySelector('.period-selector').onclick = event => {
