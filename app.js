@@ -311,13 +311,19 @@ function renderTrendCategorySummary() {
   const endKey = dateKey(today);
   const previousMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1, 12);
   const previousMonthKey = `${previousMonth.getFullYear()}-${String(previousMonth.getMonth() + 1).padStart(2, '0')}`;
+  const periodEntries = entries.filter(entry => entry.transaction_date >= startKey && entry.transaction_date <= endKey);
+  const earliestEntry = periodEntries.map(entry => entry.transaction_date).sort()[0];
+  const earliestMonth = earliestEntry ? new Date(`${earliestEntry.slice(0, 7)}-01T12:00:00`) : start;
+  const availableMonthCount = earliestEntry
+    ? Math.min(monthCount, (today.getFullYear() - earliestMonth.getFullYear()) * 12 + today.getMonth() - earliestMonth.getMonth() + 1)
+    : monthCount;
   const categoryNames = [...new Set([...categories.map(category => category.name), ...entries.map(entry => entry.category)])].sort((left, right) => left.localeCompare(right));
   const totals = categoryNames.reduce((result, category) => {
     result[category] = { income: 0, expense: 0, previousIncome: 0, previousExpense: 0 };
     return result;
   }, {});
 
-  entries.filter(entry => entry.transaction_date >= startKey && entry.transaction_date <= endKey).forEach(entry => {
+  periodEntries.forEach(entry => {
     const category = entry.category;
     if (!totals[category]) totals[category] = { income: 0, expense: 0, previousIncome: 0, previousExpense: 0 };
     const amount = Number(entry.amount);
@@ -325,8 +331,11 @@ function renderTrendCategorySummary() {
     if (entry.transaction_date.startsWith(previousMonthKey)) totals[category][`previous${entry.type[0].toUpperCase()}${entry.type.slice(1)}`] += amount;
   });
 
-  const rows = Object.entries(totals).flatMap(([category, values]) => ['income', 'expense'].map(type => {
-    const average = values[type] / monthCount;
+  const rows = Object.entries(totals).flatMap(([category, values]) => ['income', 'expense'].filter(type => {
+    const previous = values[`previous${type[0].toUpperCase()}${type.slice(1)}`];
+    return values[type] > 0 || previous > 0;
+  }).map(type => {
+    const average = values[type] / availableMonthCount;
     const previous = values[`previous${type[0].toUpperCase()}${type.slice(1)}`];
     const difference = average ? ((previous - average) / average) * 100 : null;
     const differenceText = difference === null ? '—' : `${difference > 0 ? '+' : ''}${difference.toFixed(1)}%`;
@@ -334,7 +343,7 @@ function renderTrendCategorySummary() {
     return `<tr><td>${escapeHtml(category)}</td><td><span class="trend-type ${type}">${type === 'income' ? 'Income' : 'Expenses'}</span></td><td>${currency(average)}</td><td>${currency(previous)}</td><td class="${differenceClass}">${differenceText}</td></tr>`;
   })).join('');
 
-  section.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">CATEGORY SUMMARY</p><h2>Monthly averages</h2></div><p class="trend-summary-note">Last 12 months</p></div><div class="trend-summary-table-wrap"><table class="trend-summary-table"><thead><tr><th scope="col">Category</th><th scope="col">Type</th><th scope="col">Average monthly</th><th scope="col">Previous month</th><th scope="col">% Difference</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="empty-state">No transactions in the last 12 months.</td></tr>'}</tbody></table></div>`;
+  section.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">CATEGORY SUMMARY</p><h2>Monthly averages</h2></div><p class="trend-summary-note">${availableMonthCount} month${availableMonthCount === 1 ? '' : 's'} available</p></div><div class="trend-summary-table-wrap"><table class="trend-summary-table"><thead><tr><th scope="col">Category</th><th scope="col">Type</th><th scope="col">Average monthly</th><th scope="col">Previous month</th><th scope="col">% Difference</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="empty-state">No transactions in the last 12 months.</td></tr>'}</tbody></table></div>`;
 }
 
 function showTrends(show) {
