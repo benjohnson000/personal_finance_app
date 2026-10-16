@@ -107,4 +107,18 @@ body.show-settings .dashboard-section {
   .settings-screen {
     margin-top: 35px;
   }
+
+  .trend-summary-table {
+    min-width: 560px;
+  }
+
+  .trend-summary-table th,
+  .trend-summary-table td {
+    font-size: 10px;
+    padding: 8px 5px;
+  }
+
+  .trend-summary-table td {
+    font-size: 11px;
+  }
 }
