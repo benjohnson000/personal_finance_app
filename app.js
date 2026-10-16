@@ -9,7 +9,6 @@ let currentUser = null;
 let editingEntry = null;
 let passwordRecovery = false;
 let selectedPeriod = '30D';
-let velocityPeriod = '90D';
 let smoothPaycheques = false;
 let trendPieMonth = '';
 const modal = document.querySelector('#modal');
@@ -294,16 +293,8 @@ function renderTrendPieBreakdowns() {
 function renderSpendingVelocity() {
   const container = document.querySelector('#spending-velocity-chart');
   const end = new Date(); end.setHours(12, 0, 0, 0);
-  const allDates = entries.map(entry => entry.transaction_date).sort();
-  const start = new Date(end);
-  if (velocityPeriod === '30D') start.setDate(start.getDate() - 29);
-  if (velocityPeriod === '90D') start.setDate(start.getDate() - 89);
-  if (velocityPeriod === '1YR') start.setDate(start.getDate() - 364);
-  if (velocityPeriod === 'YTD') start.setMonth(0, 1);
-  if (velocityPeriod === 'ALL' && allDates.length) { const first = new Date(`${allDates[0]}T12:00:00`); start.setTime(first.getTime()); }
-  const dayCount = Math.max(1, Math.floor((end - start) / 86400000) + 1);
-  const days = Array.from({ length: dayCount }, (_, index) => {
-    const date = new Date(start); date.setDate(start.getDate() + index);
+  const days = Array.from({ length: 90 }, (_, index) => {
+    const date = new Date(end); date.setDate(end.getDate() - 89 + index);
     const key = date.toISOString().slice(0, 10);
     return { key, label: date.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }), amount: entries.filter(entry => entry.type === 'expense' && entry.transaction_date === key).reduce((sum, entry) => sum + Number(entry.amount), 0) };
   });
@@ -314,8 +305,7 @@ function renderSpendingVelocity() {
   const x = index => (index * 1000) / Math.max(values.length - 1, 1); const y = value => 100 - (value / scaleMaximum) * 100;
   const bars = values.map((day, index) => `<rect class="velocity-bar" x="${x(index) - 2}" y="${y(day.amount)}" width="4" height="${100 - y(day.amount)}"><title>${day.label}: ${currency(day.amount)}</title></rect>`).join('');
   const points = values.map((day, index) => `${x(index).toFixed(1)},${y(day.average).toFixed(1)}`).join(' ');
-  const labelIndexes = [...new Set([0, Math.floor((values.length - 1) / 3), Math.floor((values.length - 1) * 2 / 3), values.length - 1])];
-  const labels = labelIndexes.map(index => `<span>${values[index].label}</span>`).join('');
+  const labels = [values[0], values[29], values[59], values[89]].map(day => `<span>${day.label}</span>`).join('');
   container.innerHTML = `<svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="Daily spending with seven day average">${bars}<polyline class="velocity-average" points="${points}"/></svg><div class="cash-flow-labels">${labels}</div>`;
 }
 
@@ -498,10 +488,6 @@ document.querySelector('.period-selector').onclick = event => {
   selectedPeriod = button.dataset.period;
   document.querySelectorAll('.period-selector button').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
   render();
-};
-document.querySelector('#velocity-period').onchange = event => {
-  velocityPeriod = event.target.value;
-  renderSpendingVelocity();
 };
 
 document.querySelector('#delete-entry').onclick = async () => {
