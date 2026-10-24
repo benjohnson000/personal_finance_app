@@ -82,7 +82,9 @@ function selectedPeriodStart() {
 
 function entriesInSelectedPeriod() {
   const startDate = selectedPeriodStart();
-  return startDate ? entries.filter(entry => entry.transaction_date >= startDate) : entries;
+  const today = new Date();
+  const endDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  return entries.filter(entry => entry.transaction_date <= endDate && (!startDate || entry.transaction_date >= startDate));
 }
 
 function updateSummary() {
@@ -126,22 +128,23 @@ function renderExpenseBreakdown() {
 
 function renderCashFlowChart() {
   const periodStart = selectedPeriodStart();
-  const allDates = entries.map(entry => entry.transaction_date).sort();
+  const end = new Date();
+  end.setHours(12, 0, 0, 0);
+  const endDate = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
+  const chartEntries = entries.filter(entry => entry.transaction_date <= endDate);
+  const allDates = chartEntries.map(entry => entry.transaction_date).sort();
   let startDate = periodStart || allDates[0];
   if (!periodStart && smoothAllIncomes) {
-    const firstIncome = entries.filter(entry => entry.type === 'income').map(entry => entry.transaction_date).sort()[0];
+    const firstIncome = chartEntries.filter(entry => entry.type === 'income').map(entry => entry.transaction_date).sort()[0];
     if (firstIncome && (!startDate || firstIncome <= startDate)) {
       const smoothingStart = new Date(`${firstIncome}T12:00:00`);
       smoothingStart.setDate(smoothingStart.getDate() - 13);
       startDate = `${smoothingStart.getFullYear()}-${String(smoothingStart.getMonth() + 1).padStart(2, '0')}-${String(smoothingStart.getDate()).padStart(2, '0')}`;
     }
   }
-  const end = new Date();
-  end.setHours(12, 0, 0, 0);
-  const endDate = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
   const dateToString = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   const dailyTotals = {};
-  entries.forEach(entry => {
+  chartEntries.forEach(entry => {
     const amount = entry.type === 'income' ? Number(entry.amount) : -Number(entry.amount);
     if (!smoothAllIncomes || entry.type !== 'income') {
       if (!startDate || entry.transaction_date >= startDate) dailyTotals[entry.transaction_date] = (dailyTotals[entry.transaction_date] || 0) + amount;
