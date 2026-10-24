@@ -13,7 +13,6 @@ let editingEntry = null;
 let passwordRecovery = false;
 let selectedPeriod = '30D';
 let smoothPaycheques = false;
-let smoothAllTransactions = false;
 let trendPieMonth = '';
 const modal = document.querySelector('#modal');
 const authModal = document.querySelector('#auth-modal');
@@ -30,12 +29,6 @@ function setSmoothPaycheques(enabled) {
   smoothPaycheques = enabled;
   document.querySelector('#smooth-paycheques-toggle').checked = enabled;
   localStorage.setItem('ledgerly-smooth-paycheques', String(enabled));
-  render();
-}
-function setSmoothAllTransactions(enabled) {
-  smoothAllTransactions = enabled;
-  document.querySelector('#smooth-all-transactions-toggle').checked = enabled;
-  localStorage.setItem('ledgerly-smooth-all-transactions', String(enabled));
   render();
 }
 const currency = value => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(Number(value));
@@ -134,11 +127,10 @@ function renderCashFlowChart() {
   const periodStart = selectedPeriodStart();
   const allDates = entries.map(entry => entry.transaction_date).sort();
   let startDate = periodStart || allDates[0];
-  if (!periodStart && (smoothPaycheques || smoothAllTransactions)) {
-    const smoothingEntries = entries.filter(entry => smoothAllTransactions || (entry.type === 'income' && entry.category.trim().toLowerCase() === 'paycheque'));
-    const firstSmoothedEntry = smoothingEntries.map(entry => entry.transaction_date).sort()[0];
-    if (firstSmoothedEntry && (!startDate || firstSmoothedEntry <= startDate)) {
-      const smoothingStart = new Date(`${firstSmoothedEntry}T12:00:00`);
+  if (!periodStart && smoothPaycheques) {
+    const firstPaycheque = entries.filter(entry => entry.type === 'income' && entry.category.trim().toLowerCase() === 'paycheque').map(entry => entry.transaction_date).sort()[0];
+    if (firstPaycheque && firstPaycheque <= startDate) {
+      const smoothingStart = new Date(`${firstPaycheque}T12:00:00`);
       smoothingStart.setDate(smoothingStart.getDate() - 13);
       startDate = `${smoothingStart.getFullYear()}-${String(smoothingStart.getMonth() + 1).padStart(2, '0')}-${String(smoothingStart.getDate()).padStart(2, '0')}`;
     }
@@ -150,8 +142,8 @@ function renderCashFlowChart() {
   const dailyTotals = {};
   entries.forEach(entry => {
     const amount = entry.type === 'income' ? Number(entry.amount) : -Number(entry.amount);
-    const isSmoothed = smoothAllTransactions || (smoothPaycheques && entry.type === 'income' && entry.category.trim().toLowerCase() === 'paycheque');
-    if (!isSmoothed) {
+    const isPaycheque = smoothPaycheques && entry.type === 'income' && entry.category.trim().toLowerCase() === 'paycheque';
+    if (!isPaycheque) {
       if (!startDate || entry.transaction_date >= startDate) dailyTotals[entry.transaction_date] = (dailyTotals[entry.transaction_date] || 0) + amount;
       return;
     }
@@ -500,7 +492,6 @@ document.querySelector('#open-trends').onclick = () => showTrends(true);
 document.querySelector('#open-dashboard').onclick = () => { showTrends(false); showSettings(false); };
 document.querySelector('#dark-mode-toggle').onchange = event => setDarkMode(event.target.checked);
 document.querySelector('#smooth-paycheques-toggle').onchange = event => setSmoothPaycheques(event.target.checked);
-document.querySelector('#smooth-all-transactions-toggle').onchange = event => setSmoothAllTransactions(event.target.checked);
 document.querySelector('#open-auth').onclick = () => {
   if (currentUser) { supabaseClient.auth.signOut(); return; }
   resetAuthForm();
@@ -649,5 +640,4 @@ supabaseClient.auth.onAuthStateChange(event => {
 });
 setDarkMode(localStorage.getItem('ledgerly-dark-mode') === 'true');
 setSmoothPaycheques(localStorage.getItem('ledgerly-smooth-paycheques') === 'true');
-setSmoothAllTransactions(localStorage.getItem('ledgerly-smooth-all-transactions') === 'true');
 updateSession();
