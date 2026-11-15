@@ -18,6 +18,7 @@
         <a class="brand" href="#">ledgerly<span>.</span></a>
         <nav class="top-nav" id="top-nav" aria-label="Main" hidden>
           <button class="nav-link" type="button" data-screen="ledger">Ledger</button>
+          <button class="nav-link" type="button" data-screen="trends">Trends</button>
           <button class="nav-link" type="button" data-screen="trips">Trips</button>
           <button class="nav-link" type="button" data-screen="settings">Settings</button>
         </nav>
@@ -53,7 +54,7 @@
               <p class="eyebrow" id="net-change-label">NET CHANGE · <span id="cash-flow-period">LAST 30 DAYS</span></p>
               <p class="hero-figure" id="cash-flow-total">$0.00</p>
             </div>
-            <div class="period-selector" role="group" aria-label="Reporting period">
+            <div class="period-selector" id="ledger-period" role="group" aria-label="Reporting period">
               <button type="button" data-period="1D" aria-pressed="false">1D</button>
               <button type="button" data-period="7D" aria-pressed="false">7D</button>
               <button type="button" data-period="30D" aria-pressed="true">30D</button>
@@ -98,6 +99,44 @@
           </div>
           <div id="transaction-list" class="entry-list"></div>
           <button class="secondary-button load-more" id="load-more-transactions" type="button" hidden>Show 100 more</button>
+        </section>
+      </section>
+
+      <!-- Trends -->
+      <section class="trends-screen" id="trends-screen" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">TRENDS</p><h1>How you're doing</h1><p>Month by month. Averages use complete months only.</p></div>
+          <label class="theme-toggle exclude-trips" id="exclude-trips-field" hidden><span>Exclude trips</span><input id="exclude-trips" type="checkbox" role="switch" /><i></i></label>
+        </div>
+
+        <section class="cash-flow-card hero-card" aria-labelledby="trends-hero-label">
+          <div class="hero-top">
+            <div>
+              <p class="eyebrow" id="trends-hero-label">AVERAGE SAVED PER MONTH · <span id="trends-range-label">LAST 12 MONTHS</span></p>
+              <p class="hero-figure"><span id="trends-average">—</span><span class="hero-unit"> / month</span></p>
+              <p class="hero-note" id="trends-rate"></p>
+            </div>
+            <div class="period-selector" id="trends-range" role="group" aria-label="Trends range">
+              <button type="button" data-range="6M" aria-pressed="false">6M</button>
+              <button type="button" data-range="12M" aria-pressed="true">12M</button>
+              <button type="button" data-range="YTD" aria-pressed="false">YTD</button>
+              <button type="button" data-range="ALL" aria-pressed="false">All</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel trends-months" aria-labelledby="month-chart-title">
+          <div class="panel-heading">
+            <div><p class="eyebrow">MONTH BY MONTH</p><h2 id="month-chart-title">Income and spending</h2></div>
+            <div class="chart-legend" aria-hidden="true"><span><i class="income"></i>In</span><span><i class="expense"></i>Out</span><span><i class="net"></i>Saved</span></div>
+          </div>
+          <p class="month-readout" id="month-readout" aria-live="polite"></p>
+          <div class="month-chart" id="month-chart" tabindex="0" role="group" aria-label="Income and spending by month. Use the left and right arrow keys to read each month."></div>
+        </section>
+
+        <section class="panel trends-categories" aria-labelledby="category-changes-title">
+          <div class="panel-heading"><div><p class="eyebrow" id="category-changes-label">LAST MONTH VS USUAL</p><h2 id="category-changes-title">What's changing</h2></div></div>
+          <div id="category-changes" class="change-list"></div>
         </section>
       </section>
 
@@ -174,11 +213,17 @@
       <button class="tab" type="button" data-screen="ledger">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>Ledger
       </button>
+      <button class="tab" type="button" data-screen="trends">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19v-6M12 19V7M18 19v-9"/></svg>Trends
+      </button>
       <button class="tab tab-add" id="tab-add" type="button" aria-label="Add entry">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       </button>
       <button class="tab" type="button" data-screen="trips">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="11" rx="2"/><path d="M9 8V6.5A1.5 1.5 0 0 1 10.5 5h3A1.5 1.5 0 0 1 15 6.5V8"/></svg>Trips
+      </button>
+      <button class="tab" type="button" data-screen="settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h5M13 8h7M4 16h10M18 16h2"/><circle cx="11" cy="8" r="2"/><circle cx="16" cy="16" r="2"/></svg>Settings
       </button>
     </nav>
 
@@ -207,6 +252,18 @@
         <button class="save" type="submit">Save entry</button>
         <button class="delete-entry" id="delete-entry" type="button" hidden>Delete entry</button>
       </form>
+    </div>
+
+    <!-- One category's spending by month (Trends) -->
+    <div class="modal-wrap" id="category-trend-modal" aria-hidden="true">
+      <div class="modal category-trend-modal" role="dialog" aria-modal="true" aria-labelledby="category-trend-title">
+        <button type="button" class="close" id="close-category-trend" aria-label="Close">×</button>
+        <p class="eyebrow">SPENDING BY MONTH</p>
+        <h2 id="category-trend-title"></h2>
+        <div class="trend-stats" id="category-trend-stats"></div>
+        <p class="month-readout" id="category-month-readout" aria-live="polite"></p>
+        <div class="month-chart" id="category-month-chart" tabindex="0" role="group" aria-label="Spending in this category by month. Use the left and right arrow keys to read each month."></div>
+      </div>
     </div>
 
     <!-- New / edit trip -->

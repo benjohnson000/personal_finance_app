@@ -1,5 +1,5 @@
 // Per-device preferences on the Settings screen, kept in localStorage.
-import { $, $$ } from './utils.js';
+import { $, $$, storage } from './utils.js';
 import { state } from './state.js';
 import { renderAll } from './render.js';
 
@@ -12,9 +12,7 @@ const keys = {
 const themeColours = { light: '#f7f8f4', dark: '#101712' };
 const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
 
-const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
-const write = (key, value) => { try { localStorage.setItem(key, value); } catch { /* storage unavailable */ } };
-const remove = key => { try { localStorage.removeItem(key); } catch { /* storage unavailable */ } };
+const { get: read, set: write, remove } = storage;
 
 let themeChoice = 'system';
 

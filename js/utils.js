@@ -31,3 +31,10 @@ export function fillSelect(select, leadingHtml, values) {
 }
 
 export const uniqueSorted = values => [...new Set(values)].sort((left, right) => left.localeCompare(right));
+
+// localStorage that never throws (private windows and blocked storage just return null).
+export const storage = {
+  get: key => { try { return localStorage.getItem(key); } catch { return null; } },
+  set: (key, value) => { try { localStorage.setItem(key, value); } catch { /* storage unavailable */ } },
+  remove: key => { try { localStorage.removeItem(key); } catch { /* storage unavailable */ } }
+};

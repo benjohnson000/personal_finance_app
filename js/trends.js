@@ -1,0 +1,137 @@
+// Trends screen: average saved per month, income vs spending by month, and what's changing by category.
+import { $, $$, currency, escapeHtml, signedCurrency, storage } from './utils.js';
+import { state } from './state.js';
+import { categoryChanges, monthlyTotals, rangeLabels, savingsSummary, trendEntries, trendMonths } from './trends-data.js';
+import { bindMonthChart, monthName, renderMonthChart, sparkline } from './month-chart.js';
+import { openModal, setupModal } from './modal.js';
+import { isScreenVisible } from './navigation.js';
+import { onRender } from './render.js';
+
+const excludeTripsKey = 'ledgerly-trends-exclude-trips';
+const categoryModal = $('#category-trend-modal');
+// What the month chart and category sheet currently show, read by their readouts.
+let shownMonths = [];
+let shownCategory = null;
+let categoryMonths = [];
+
+const savedText = net => (net >= 0 ? `Saved <strong>${currency(net)}</strong>` : `Over by <strong>${currency(-net)}</strong>`);
+const monthTitle = (month, current) => `${monthName(month.key)}${month.key === current ? ' (so far)' : ''}`;
+
+function renderHero(summary) {
+  $('#trends-range-label').textContent = rangeLabels[state.trendsRange].toUpperCase();
+  if (!summary) {
+    $('#trends-average').textContent = '—';
+    $('#trends-rate').textContent = 'Averages start once you have a full month of entries.';
+    return;
+  }
+  $('#trends-average').textContent = signedCurrency(summary.averageSaved, { plus: true });
+  const rate = summary.savingsRate;
+  const rateText = rate === null ? 'No income recorded in these months.'
+    : rate >= 0 ? `You keep ${Math.round(rate)}% of what you earn.`
+    : `You spent ${Math.round(-rate)}% more than you earned.`;
+  $('#trends-rate').textContent = `${rateText} Based on ${summary.months} complete month${summary.months === 1 ? '' : 's'}.`;
+}
+
+// With nothing selected, the readout shows the last complete month (or this month if there's none).
+function showMonthReadout(index) {
+  const current = shownMonths.at(-1)?.key;
+  const month = shownMonths[index ?? Math.max(0, shownMonths.length - 2)];
+  if (!month) { $('#month-readout').textContent = ''; return; }
+  $('#month-readout').innerHTML = `<span>${monthTitle(month, current)}</span> · In <strong>${currency(month.income)}</strong> · Out <strong>${currency(month.expense)}</strong> · ${savedText(month.net)}`;
+}
+
+function changeBadge(row) {
+  if (row.usual === null) return '<small class="change same">First month</small>';
+  if (row.usual === 0) return '<small class="change worse">New</small>';
+  const rounded = Math.round(row.change);
+  if (rounded === 0) return '<small class="change same">About usual</small>';
+  return `<small class="change ${rounded > 0 ? 'worse' : 'better'}">${rounded > 0 ? '+' : '−'}${Math.abs(rounded)}%</small>`;
+}
+
+function renderChanges(rows, completeKeys) {
+  const list = $('#category-changes');
+  $('#category-changes-label').textContent = completeKeys.length ? `${monthName(completeKeys.at(-1)).toUpperCase()} VS USUAL` : 'LAST MONTH VS USUAL';
+  if (!rows.length) {
+    list.innerHTML = `<p class="empty-state">${completeKeys.length ? 'No spending in these months yet.' : 'Category changes appear after your first complete month.'}</p>`;
+    return;
+  }
+  list.innerHTML = rows.map(row => `<button type="button" class="change-row" data-category="${escapeHtml(row.category)}">
+    <span class="change-name">${escapeHtml(row.category)}<small>${row.usual === null ? 'Not enough history yet' : `Usually ${currency(row.usual)}`}</small></span>
+    ${sparkline(row.series)}
+    <span class="change-figures"><b>${currency(row.last)}</b>${changeBadge(row)}</span>
+  </button>`).join('');
+}
+
+function renderTrends() {
+  const entries = trendEntries();
+  const months = trendMonths(state.trendsRange, entries);
+  const totals = monthlyTotals(entries, months.all);
+  shownMonths = totals;
+  $('#exclude-trips-field').hidden = !state.tripsAvailable || !state.trips.length;
+  renderHero(savingsSummary(totals.slice(0, -1)));
+  renderMonthChart($('#month-chart'), totals, { series: ['income', 'expense'], showNet: true, partialKey: months.current });
+  showMonthReadout(null);
+  renderChanges(categoryChanges(entries, months.complete), months.complete);
+  if (shownCategory && categoryModal.classList.contains('show')) renderCategorySheet();
+}
+
+// ---- Category sheet ------------------------------------------------------
+
+function showCategoryReadout(index) {
+  const current = categoryMonths.at(-1)?.key;
+  const month = categoryMonths[index ?? Math.max(0, categoryMonths.length - 2)];
+  $('#category-month-readout').innerHTML = month ? `<span>${monthTitle(month, current)}</span> · Spent <strong>${currency(month.expense)}</strong>` : '';
+}
+
+function renderCategorySheet() {
+  const entries = trendEntries();
+  const months = trendMonths(state.trendsRange, entries);
+  categoryMonths = monthlyTotals(entries, months.all, shownCategory);
+  const complete = categoryMonths.slice(0, -1);
+  const average = complete.length ? complete.reduce((sum, month) => sum + month.expense, 0) / complete.length : null;
+  const highest = complete.reduce((top, month) => (month.expense > (top?.expense ?? -1) ? month : top), null);
+  $('#category-trend-title').textContent = shownCategory;
+  $('#category-trend-stats').innerHTML = [
+    ['Average', average === null ? '—' : `${currency(average)} / month`],
+    ['Last month', complete.length ? currency(complete.at(-1).expense) : '—'],
+    ['Highest', highest?.expense ? `${currency(highest.expense)} in ${monthName(highest.key).split(' ')[0]}` : '—']
+  ].map(([label, value]) => `<div><span>${label}</span><strong>${value}</strong></div>`).join('');
+  renderMonthChart($('#category-month-chart'), categoryMonths, { series: ['expense'], partialKey: months.current });
+  showCategoryReadout(null);
+}
+
+function openCategorySheet(category) {
+  shownCategory = category;
+  delete $('#category-month-chart').dataset.index;
+  renderCategorySheet();
+  openModal(categoryModal, $('#close-category-trend'));
+}
+
+// ---- Wiring --------------------------------------------------------------
+
+function setExcludeTrips(enabled) {
+  state.trendsExcludeTrips = enabled;
+  $('#exclude-trips').checked = enabled;
+  storage.set(excludeTripsKey, String(enabled));
+}
+
+export function initTrends() {
+  setExcludeTrips(storage.get(excludeTripsKey) === 'true');
+  $('#exclude-trips').onchange = event => { setExcludeTrips(event.target.checked); renderTrends(); };
+  $('#trends-range').onclick = event => {
+    const button = event.target.closest('button[data-range]');
+    if (!button) return;
+    state.trendsRange = button.dataset.range;
+    $$('#trends-range button').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+    delete $('#month-chart').dataset.index;
+    renderTrends();
+  };
+  bindMonthChart($('#month-chart'), showMonthReadout);
+  bindMonthChart($('#category-month-chart'), showCategoryReadout);
+  setupModal(categoryModal, $('#close-category-trend'), () => { shownCategory = null; });
+  $('#category-changes').onclick = event => {
+    const row = event.target.closest('.change-row');
+    if (row) openCategorySheet(row.dataset.category);
+  };
+  onRender(() => { if (isScreenVisible('trends')) renderTrends(); });
+}

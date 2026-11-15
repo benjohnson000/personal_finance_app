@@ -2,7 +2,7 @@ import { $, $$ } from './utils.js';
 import { renderAll } from './render.js';
 
 // One screen is visible at a time. "welcome" is the signed-out landing page.
-const screens = { welcome: '#welcome-screen', ledger: '#ledger-screen', trips: '#trips-screen', settings: '#settings-screen' };
+const screens = { welcome: '#welcome-screen', ledger: '#ledger-screen', trends: '#trends-screen', trips: '#trips-screen', settings: '#settings-screen' };
 const statusMessages = { settings: '#category-message' };
 let currentScreen = null;
 

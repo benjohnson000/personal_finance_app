@@ -177,11 +177,11 @@ export function initLedger() {
     state.ledgerVisibleCount += ledgerPageSize;
     renderTransactionList();
   };
-  $('.period-selector').onclick = event => {
+  $('#ledger-period').onclick = event => {
     const button = event.target.closest('button[data-period]');
     if (!button) return;
     state.selectedPeriod = button.dataset.period;
-    $$('.period-selector button').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+    $$('#ledger-period button').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
     renderBreakdowns();
     renderCashFlowChart();
   };

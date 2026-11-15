@@ -4,10 +4,13 @@ A personal income and expense tracker. It's a static site (plain HTML, CSS and J
 
 ## Features
 
-- Log income and expenses. The amount field accepts simple sums such as `52.50 / 2` or `3 × 12.99`.
-- Ledger: net cash flow chart and expense/income breakdowns over 1D, 7D, 30D, YTD, 1YR or all time.
-- Trips: group expenses into a trip to see its total cost.
-- Private categories per account, a light, dark or system theme, and optional income smoothing on the cash flow chart.
+- **Welcome page** for signed-out visitors, with sign-in and create-account.
+- **Ledger:** your net change over 1D, 7D, 30D, YTD, 1Y or all time, with a chart you can hover, touch or arrow through for exact values. Expense and income breakdowns for the same period, and a transaction list grouped by day, with upcoming entries kept separate.
+- **Trends:** your average saved per month and savings rate over 6M, 12M, YTD or all time; income vs spending bars for each month; and which spending categories changed most last month, each with a sparkline and a tap-through monthly chart. An "Exclude trips" switch keeps one-off travel from skewing the picture.
+- **Quick entry:** a large amount field that accepts sums such as `52.50 / 2` or `3 × 12.99`, with inline validation.
+- **Trips:** group expenses into a trip to see its total cost and a breakdown by category.
+- **Settings:** your account and sign-out, a Light / Dark / System theme, optional income smoothing on the chart, and private categories you can rename or remove.
+- Works on phones, with a bottom tab bar and bottom-sheet forms, and with the keyboard throughout.
 
 ## Setup
 
@@ -23,8 +26,8 @@ A personal income and expense tracker. It's a static site (plain HTML, CSS and J
 | `index.html` | Page markup for every screen and modal |
 | `styles.css`, `cloud.css`, `theme-overrides.css` | Base styles, signed-in app styles, and later overrides (including dark mode) |
 | `supabase_schema.sql` | Tables, indexes, trigger and access rules |
-| `AGENTS.md` | Guidelines for working on the code |
-| `DESIGN.md` | Visual style, typography and UI guidelines |
+| `AGENTS.md` | Guidelines for anyone (people or AI agents) working on the code: architecture, conventions, verifying changes |
+| `DESIGN.md` | Visual direction, colour, typography, components, writing and accessibility |
 
 ### Scripts (`js/`)
 
@@ -37,15 +40,18 @@ A personal income and expense tracker. It's a static site (plain HTML, CSS and J
 | `render.js` | Renderer registry: `onRender()` and `renderAll()` |
 | `supabase.js` | Supabase client and keys |
 | `data.js` | Every database read and write |
-| `auth.js` | Sign-in, sign-up, password reset, session changes |
-| `navigation.js` | Switching between the welcome, Ledger, Trips and Settings screens |
-| `ledger.js` | Transaction list, period breakdowns, net cash flow chart |
-| `trips.js` | Trips list and detail |
-| `categories.js` | Category list on the Settings screen |
+| `auth.js` | Sign-in, sign-up, password reset, sign-out, session changes |
+| `navigation.js` | Switching between the welcome, Ledger, Trends, Trips and Settings screens |
+| `ledger.js` | Net change hero and chart, period breakdowns, date-grouped transaction list |
+| `trends.js` | Trends screen: average saved, monthly bars, what's changing, category sheet |
+| `trends-data.js` | Trends calculations: month ranges, monthly totals, savings and category changes |
+| `month-chart.js` | Monthly bar chart, its readout, and sparklines |
+| `trips.js` | Trips list, detail with category bars, and the new/edit trip modal |
+| `categories.js` | Tap-to-edit category list on the Settings screen |
 | `preferences.js` | Theme (light, dark or system) and income smoothing, stored per device |
 | `entry-form.js` | Add/edit transaction modal |
 | `calculator.js` | Amount field arithmetic |
-| `charts.js` | Donut and SVG line chart helpers |
+| `charts.js` | Donut, line chart and chart readout helpers |
 | `transaction-row.js` | Shared transaction row markup |
 | `modal.js` | Accessible modals: focus, Esc, inert background |
-| `utils.js` | Dates, currency, HTML escaping, select helpers |
+| `utils.js` | Dates, currency, HTML escaping, select helpers, safe `storage` |

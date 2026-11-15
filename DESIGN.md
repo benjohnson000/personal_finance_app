@@ -17,7 +17,9 @@ The qualities we're after:
 
 ## Colour
 
-Colours are CSS variables on `:root` in `styles.css`, redefined for dark mode on `body.dark-mode` in `cloud.css`. Always use the variables, never raw hex, for anything that changes between themes.
+Colours are CSS variables. The core palette is on `:root` in `styles.css` and redefined for dark mode on `body.dark-mode` in `cloud.css`; the surface and field tokens are in `theme-overrides.css`. Always use the variables, never raw hex, for anything that changes between themes.
+
+The theme is Light, Dark or System (the default, following the device). `js/preferences.js` resolves it and toggles `body.dark-mode`, so CSS only ever needs that one class.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
@@ -38,7 +40,7 @@ Rules:
 - **Colour follows meaning, not direction.** Green means good for the user and coral means bad. Expenses going *up* is bad, so it's coral, even though the number rose.
 - **Don't rely on colour alone.** Pair it with a sign (`+` / `−`), a label or a position, so the meaning is clear in greyscale and to colour-blind users.
 - **Contrast:** body text must meet WCAG AA (4.5:1) against its background. `--muted` on `--cream` is close to the limit, so don't put it on tinted surfaces.
-- **The dark hero card** (`.cash-flow-card`) uses `--ink` as its background, `#adc0b5` for secondary text, and a bright green (`#8ee287` / `#9be48e`) for the line and headline figure. Keep one hero card per screen at most.
+- **The dark hero card** (`.hero-card`) uses `--ink` as its background (`#0a100c` in dark mode), `#adc0b5` for secondary text, white for the headline figure and a bright green (`#8ee287`) for the chart line. Keep one hero card per screen at most.
 
 ### Chart palette
 
@@ -46,7 +48,8 @@ Category donuts cycle through this fixed order (`js/charts.js`). The order matte
 
 `#4b9b68` · `#aadf8d` · `#f2b05d` · `#ee8069` · `#8fa7d6` · `#b58ac7` · `#89c8c2`
 
-- Income lines are green (`#8ee287`) and expense lines coral (`#ee8069`). Area fills use the same colour at about 13% alpha (`…22`).
+- On the dark hero card, lines are bright green (`#8ee287`) with an area fill in the same colour at about 13% alpha (`…22`). If an expense series returns, use coral (`#ee8069`) the same way.
+- Bars (`.bar-row`) use the palette in the same order as the donuts.
 - Empty chart states use the neutral `#edf0ec` (dark: `#26342c`) and must come from the stylesheet, never an inline style.
 
 ## Typography
@@ -64,10 +67,13 @@ Don't add more typefaces or weights. If a design seems to need a third font, it 
 | Page title (`h1`) | Fraunces | 34px / 28px | 600 | -0.7px | One per screen. |
 | Modal title | Fraunces | 27px | 600 | -0.7px | |
 | Panel title (`h2`) | Fraunces | 20–21px | 600 | -0.7px | |
-| Hero figure | Fraunces or DM Sans 700 | 36–40px / 30px | 600–700 | -0.7 to -1.8px | Totals and balances. |
-| Eyebrow | DM Sans | 10px | 700 | 1.2px, uppercase | Short label above a title, e.g. `CASH FLOW`, `LAST 30 DAYS`. |
+| Welcome title | Fraunces | 52px / 38px (34px at ≤420px) | 600 | -1.4px | Signed-out landing page only. |
+| Hero figure | Fraunces | 44px / 36px | 600 | -1.2px | The net change; trip totals use 36px / 30px. |
+| Amount input | Fraunces | 46px | 600 | -1px | Centred in the entry form, with a 30px muted `$`. |
+| Eyebrow | DM Sans | 10px | 700 | 1.2px, uppercase | Short label above a title, e.g. `NET CHANGE · LAST 30 DAYS`. |
+| Group heading | DM Sans | 11px | 700 | 0.6px, uppercase | Date groups in the transaction list (`TODAY`, `FRI, NOV 13`). |
 | Body | DM Sans | 14px | 400 | 0 | Line height about 1.5 for paragraphs. |
-| Table and list text | DM Sans | 13–14px | 400; 700 for amounts | 0 | |
+| List row | DM Sans | 14px title (600), 12px meta | 400–700; 700 for amounts | 0 | Two lines, each truncated with an ellipsis. |
 | Label, button | DM Sans | 12–13px | 600–700 | 0 | |
 | Caption, hint, axis | DM Sans | 11px | 400–700 | 0 to 0.5px | |
 
@@ -80,11 +86,12 @@ Rules:
 
 ## Layout and spacing
 
-- **Page:** `.shell` is max 1180px wide and centred, with padding `28px 32px 60px` on desktop and `20px 16px 40px` on phones.
-- **Spacing rhythm:** use multiples of 4px. The common steps are 4, 8, 12, 16, 18, 24, 32 and 48–64px. Use 17–18px for the gap between cards and about 25px for padding inside a card. Use 54–62px of space above a screen's title.
+- **Page:** `.shell` is max 1180px wide and centred, with padding `28px 32px 60px` on desktop and `20px 16px 40px` on phones. When signed in on phones, the bottom padding grows to 120px so the floating tab bar never covers content.
+- **Spacing rhythm:** use multiples of 4px. The common steps are 4, 8, 12, 16, 18, 24, 32 and 48–64px. Use 17–18px for the gap between cards and about 25px for padding inside a card. Screens start 54px below the top bar on desktop and 32px on phones (the welcome page uses 72px / 40px).
 - **Grids:** two-column card grids (`.content-grid`) collapse to one column at 700px or less.
 - **Breakpoints:** `700px` (phones) and `420px` (small phones). Design for 375px wide first and make sure nothing scrolls sideways, apart from intentionally scrollable tables.
-- **Alignment:** amounts are right-aligned. Labels and descriptions are left-aligned. Column headers match their column's alignment.
+- **Alignment:** amounts are right-aligned. Labels and descriptions are left-aligned. Lists use two-line rows rather than tables with column headers.
+- **Screen layouts:** Ledger stacks the hero card, a two-column breakdown grid and the transactions panel. Trends stacks the average-saved hero, the monthly bars panel and the change list, with "Exclude trips" in the page heading. Trips is a list beside a detail panel (1 : 2). Settings is a two-column grid with Account and Theme on the left and Categories on the right. All collapse to one column on phones.
 
 ## Surfaces and shape
 
@@ -107,7 +114,7 @@ Separate content with whitespace first, then hairline borders. Avoid stacked bor
 - **Secondary button** (`.secondary-button`): a fully round pill with a 1px `--line` border, transparent fill and `--ink` text, at least 42px tall. Use beside a primary button, or alone for "Sign out" and "Show more".
 - **Text button** (`.text-button`): no background, `--green`, 12px, weight 700, at least 40px tall through padding. Add `.danger` for destructive actions and `.muted` for "Cancel".
 - **Destructive action:** a `.text-button.danger` in `--coral`, always behind a `confirm()`, and never the most prominent control.
-- **Navigation:** on desktop, pill-shaped `.nav-link`s in the top bar; the current one has a `--surface-muted` fill. On phones (700px or less) they're replaced by a floating bottom tab bar (`.tab-bar`) with the add button raised in the centre. Every nav button carries `data-screen`, and the current one gets `aria-current="page"`. The avatar opens Settings, which holds the account section and Sign out.
+- **Navigation:** on desktop, pill-shaped `.nav-link`s in the top bar; the current one has a `--surface-muted` fill. On phones (700px or less) they're replaced by a floating bottom tab bar (`.tab-bar`): Ledger, Trends, a raised add button in the centre, Trips and Settings. Every nav button carries `data-screen`, and the current one gets `aria-current="page"`. The avatar opens Settings, which holds the account section and Sign out.
 - **Hero card** (`.hero-card`): the eyebrow label ("NET CHANGE · LAST 30 DAYS") sits above a 44px Fraunces figure (36px on phones). The period pills live inside the card, top right on desktop and full width under the figure on phones. Use one per screen at most.
 - **Segmented control** (`.segmented`): a `--surface-muted` track with fully round segments; the selected segment is a raised `--surface` pill. Build it from real radio inputs that are visually hidden, so it works with the keyboard. Used for Expense/Income and Light/Dark/System. The hero's period pills are the dark-card version, with `aria-pressed`.
 - **Toggle** (`.theme-toggle`): a 39 × 22px track that turns `--green` when on, with a 0.2s knob slide. Use for on/off settings, never checkboxes.
@@ -117,6 +124,8 @@ Separate content with whitespace first, then hairline borders. Avoid stacked bor
 - **Date groups:** the ledger groups rows under small uppercase headings: "Upcoming" first (muted, with "not counted in totals yet"), then "Today", "Yesterday", then "Fri, Nov 13". Add the year only for earlier years.
 - **Donut and legend:** a 147px ring with a 103px hole, the total in the centre, and the legend on the right with a colour dot, name, then amount and a muted percent pushed right. On phones the legend stacks under the donut.
 - **Bar list** (`.bar-row`): for small category breakdowns (trips): name and amount on one line, a 6px rounded bar beneath in the chart palette.
+- **Monthly bars** (`renderMonthChart()` in `js/month-chart.js`): HTML/CSS bars rather than SVG, so the net dots stay round. Income is `--green`, spending `--coral`, side by side; the month's net is a small `--ink` dot with a `--surface` ring. The current month is faded to 40% and labelled "so far". A readout line above the chart shows the hovered, touched or arrow-key month ("October 2026 · In $5,300.00 · Out $4,120.00 · Saved $1,180.00"), defaulting to the last complete month. Labels thin out to about 12; add a two-digit year only when the range spans years.
+- **Change list** (`.change-row`): one button per category with its name and "Usually $X", a muted 12-month sparkline, then last month's amount with a change badge. The badge follows meaning: spending up is coral, down is green, within 1% is "About usual". Sort by the biggest change in dollars. Tapping a row opens a bottom sheet with that category's monthly bars.
 - **Line chart:** draw in a 600×160 SVG viewBox, with a 3px round-capped line, a soft area fill and a dashed zero line at about 45% opacity. Show start and end dates only, and no gridlines. Exact values come from the hover, touch and arrow-key readout (`attachChartReadout()`): a guide line, a dot and a small white tooltip with the date and value.
 - **Modals:** a centred 440px card on desktop and a bottom sheet with a grab handle on phones. Always open them through `js/modal.js` for focus handling and Esc.
 - **Empty state:** one calm sentence in `--muted` at 14px that says what to do next ("No entries yet. Add your first transaction to get started."). Don't use illustrations or emoji.
@@ -124,14 +133,15 @@ Separate content with whitespace first, then hairline borders. Avoid stacked bor
 
 ## Motion
 
-Keep motion minimal and purposeful: 150–250ms ease for state changes such as toggles, hover and selection. Don't animate on page load, bounce or make things decorative. Respect `prefers-reduced-motion` for anything longer than a simple fade.
+Keep motion minimal and purposeful: 150–250ms ease for state changes such as toggles, hover and selection. The one larger movement is the phone bottom sheet sliding up (250ms ease-out). Don't animate on page load, bounce or make things decorative. Respect `prefers-reduced-motion` for anything longer than a simple fade; the sheet and segment transitions already switch off.
 
 ## Writing and formatting
 
 - **Voice:** warm, direct and brief, in second person ("your ledger"). Explain consequences before destructive actions ("Its expenses stay in your ledger…").
 - **Spelling:** Canadian (cheque, colour, labelled). Currency is CAD, formatted with `Intl` `en-CA` (`$1,234.56`). Don't write "CAD" unless it's ambiguous.
-- **Dates:** `Nov 15, 2026` in lists. Drop the year in charts where it's obvious. Spell months out in pickers (`November 2026`).
-- **Numbers:** always show two decimals for money, round percentages to whole numbers in legends, and use one decimal for change figures (`+12.4%`).
+- **Dates:** in the ledger, rows sit under day headings ("Today", "Yesterday", "Fri, Nov 13", adding the year only for earlier years). Elsewhere use `Nov 15, 2026` (row meta lines, trip dates, the chart readout). Chart axis labels drop the year unless the range spans years. Spell months out in pickers (`November 2026`).
+- **Periods:** short pill labels (`1D`, `7D`, `30D`, `YTD`, `1Y`, `All`), spelled out in eyebrows (`LAST 30 DAYS`, `YEAR TO DATE`).
+- **Numbers:** always show two decimals for money, round percentages to whole numbers in legends and bars, and use one decimal for change figures (`+12.4%`). Totals that can go either way show their sign (`+$2,327.00`, `−$90.00`); use `signedCurrency()` and `entryAmount()` from `js/utils.js`.
 - **Buttons** are verbs ("Add entry", "Save changes"). **Titles** are nouns ("Your ledger").
 
 ## Accessibility
@@ -140,11 +150,11 @@ Keep motion minimal and purposeful: 150–250ms ease for state changes such as t
 - Keep a visible keyboard focus state. A global `:focus-visible` outline (2px `--green`, 2px offset) is in `theme-overrides.css`; don't remove it with `outline: none` unless you give the control another visible focus style.
 - Modals must move focus in, return it on close, close on Esc and make the page behind inert. `js/modal.js` does all of this.
 - Tap targets should be at least 40px tall on phones, using padding rather than larger text.
-- Charts need a text equivalent nearby (a total, legend or table) and an `aria-label` on the chart container.
+- Charts need a text equivalent nearby (a total, legend or table) and an `aria-label` on the chart container. Interactive charts should be focusable and readable with the arrow keys, announcing values through an `aria-live` region, as the net change chart does.
 
 ## Dark mode
 
-Every new component must be checked in both themes. Use the surface tokens (`--surface`, `--surface-muted`, `--field-bg`, `--field-border`), which switch automatically. Brighten accents rather than reusing the light-mode hex values, and keep text contrast at AA. Put dark overrides next to the light rule in `theme-overrides.css`, as `body.dark-mode .thing { … }`.
+Every new component must be checked in both themes. Use the surface tokens (`--surface`, `--surface-muted`, `--field-bg`, `--field-border`), which switch automatically. Brighten accents rather than reusing the light-mode hex values, and keep text contrast at AA. Where a token isn't enough, put dark overrides next to the light rule in `theme-overrides.css`, as `body.dark-mode .thing { … }`. Check the System theme too, by switching your device's appearance.
 
 ## Known gaps
 
@@ -152,4 +162,3 @@ These are where the current UI falls short of these guidelines. Fix them when yo
 
 - **Hard-coded hex values** remain in the older minified CSS (hero card greys, chart colours, `#fff` cards). New rules should use the tokens; move old ones over when you touch them.
 - **Leftover prototype styles.** Old rules in `styles.css` and `cloud.css` (`.balance-card`, `.metrics`, `.mini-chart`, `.line-chart`, `.transaction`, `.table-head`, `.welcome`, `.category-form`) aren't used by the current markup.
-- **Trends is removed for now.** Monthly comparisons (income vs expense bars per month, per-category averages) are planned to come back in a reworked form.
