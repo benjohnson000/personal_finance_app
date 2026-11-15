@@ -47,3 +47,27 @@ create policy "Users can manage their own categories"
   on public.categories for all
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- Trips: group expenses together and see what a trip cost in total.
+create table if not exists public.trips (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  name text not null check (char_length(trim(name)) between 1 and 60),
+  start_date date,
+  end_date date,
+  created_at timestamptz not null default now(),
+  check (end_date is null or start_date is null or end_date >= start_date)
+);
+
+alter table public.trips enable row level security;
+
+create policy "Users can manage their own trips"
+  on public.trips for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+alter table public.transactions
+  add column if not exists trip_id uuid references public.trips(id) on delete set null;
+
+create index if not exists transactions_trip_idx
+  on public.transactions (trip_id);

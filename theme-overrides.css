@@ -123,3 +123,43 @@ body.show-settings .dashboard-section {
     font-size: 11px;
   }
 }
+
+/* Trips */
+body.show-trips .dashboard-section { display: none; }
+.trips-screen { margin-top: 54px; }
+.trips-unavailable { margin-bottom: 17px; }
+.trips-layout { display: grid; gap: 17px; grid-template-columns: minmax(260px, 1fr) 2fr; align-items: start; }
+.trip-list { display: grid; gap: 8px; }
+.trip-row { align-items: center; background: transparent; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); cursor: pointer; display: flex; font: inherit; gap: 12px; justify-content: space-between; padding: 12px 14px; text-align: left; width: 100%; }
+.trip-row span { display: grid; gap: 3px; min-width: 0; }
+.trip-row strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trip-row small { color: var(--muted); font-size: 11px; }
+.trip-row b { font-size: 14px; white-space: nowrap; }
+.trip-row[aria-pressed="true"] { border-color: var(--green); box-shadow: inset 3px 0 0 var(--green); }
+.trip-form-dates { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; margin-top: 10px; }
+.trip-form[hidden] { display: none; }
+.trip-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; }
+.trip-actions .remove-trip { color: var(--coral); }
+.trip-total { border-bottom: 1px solid var(--line); display: grid; gap: 4px; padding: 4px 0 18px; }
+.trip-total span { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
+.trip-total strong { font: 600 36px 'Fraunces', serif; letter-spacing: -.7px; }
+.trip-total small { color: var(--muted); font-size: 12px; }
+.trip-categories { border-bottom: 1px solid var(--line); padding: 6px 0; }
+.trip-categories p { display: flex; font-size: 13px; margin: 8px 0; }
+.trip-categories b { margin-left: auto; }
+.trip-expenses { margin-top: 8px; }
+.trip-tag { color: var(--muted); display: block; font-size: 11px; font-weight: 600; margin-top: 2px; }
+body.dark-mode .trip-form input { background: #101712; border-color: #3b4c42; color: var(--ink); }
+@media (max-width: 700px) {
+  .trips-screen { margin-top: 35px; }
+  .trips-layout { grid-template-columns: 1fr; }
+  .trip-total strong { font-size: 30px; }
+  .trip-detail .panel-heading { display: block; }
+  .trip-actions { justify-content: flex-start; margin-top: 10px; }
+}
+@media (max-width: 420px) {
+  .topbar { gap: 8px; }
+  .brand { font-size: 22px; }
+  .account-actions { gap: 4px; }
+  .account-actions .settings-button { padding: 4px; }
+}

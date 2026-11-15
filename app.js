@@ -8,6 +8,9 @@ const initialLedgerEntryCount = 20;
 const ledgerPageSize = 100;
 let ledgerVisibleCount = initialLedgerEntryCount;
 let categories = [];
+let trips = [];
+let tripsAvailable = true;
+let selectedTripId = null;
 let currentUser = null;
 let editingEntry = null;
 let passwordRecovery = false;
@@ -369,6 +372,7 @@ function showTrends(show) {
   if (show) {
     document.body.classList.remove('show-settings');
     document.querySelector('#settings-screen').hidden = true;
+    showTrips(false);
     renderTrendLineChart();
     renderTrendPieBreakdowns();
     renderTrendCategorySummary();
@@ -381,8 +385,75 @@ function showSettings(show) {
   if (show) {
     document.body.classList.remove('show-trends');
     document.querySelector('#trends-screen').hidden = true;
+    showTrips(false);
     document.querySelector('#category-message').textContent = '';
   }
+}
+
+function showTrips(show) {
+  document.body.classList.toggle('show-trips', show);
+  document.querySelector('#trips-screen').hidden = !show;
+  if (show) {
+    document.body.classList.remove('show-trends', 'show-settings');
+    document.querySelector('#trends-screen').hidden = true;
+    document.querySelector('#settings-screen').hidden = true;
+    document.querySelector('#trip-message').textContent = '';
+    renderTrips();
+  }
+}
+
+const tripName = id => trips.find(trip => trip.id === id)?.name;
+const tripExpenses = id => entries.filter(entry => entry.type === 'expense' && entry.trip_id === id);
+const tripTotal = id => tripExpenses(id).reduce((sum, entry) => sum + Number(entry.amount), 0);
+
+function tripDates(trip) {
+  if (trip.start_date && trip.end_date) return trip.start_date === trip.end_date ? dateText(trip.start_date) : `${dateText(trip.start_date)} – ${dateText(trip.end_date)}`;
+  if (trip.start_date) return `From ${dateText(trip.start_date)}`;
+  if (trip.end_date) return `Until ${dateText(trip.end_date)}`;
+  return 'No dates set';
+}
+
+function renderTripOptions(selectedTrip = '') {
+  const select = document.querySelector('#entry-form select[name="trip"]');
+  select.innerHTML = `<option value="">No trip</option>${trips.map(trip => `<option value="${trip.id}">${escapeHtml(trip.name)}</option>`).join('')}`;
+  select.value = trips.some(trip => trip.id === selectedTrip) ? selectedTrip : '';
+  updateTripFieldVisibility();
+}
+
+function updateTripFieldVisibility() {
+  const form = document.querySelector('#entry-form');
+  document.querySelector('#trip-field').hidden = !tripsAvailable || !trips.length || form.elements.type.value !== 'expense';
+}
+
+function renderTrips() {
+  document.querySelector('#trips-unavailable').hidden = tripsAvailable;
+  document.querySelector('#trip-form').hidden = !tripsAvailable;
+  const list = document.querySelector('#trip-list');
+  const detail = document.querySelector('#trip-detail');
+  if (!trips.some(trip => trip.id === selectedTripId)) selectedTripId = trips[0]?.id || null;
+  list.innerHTML = trips.length ? trips.map(trip => {
+    const count = tripExpenses(trip.id).length;
+    return `<button type="button" class="trip-row" data-id="${trip.id}" aria-pressed="${trip.id === selectedTripId}"><span><strong>${escapeHtml(trip.name)}</strong><small>${tripDates(trip)} · ${count} expense${count === 1 ? '' : 's'}</small></span><b>${currency(tripTotal(trip.id))}</b></button>`;
+  }).join('') : `<p class="empty-state">${tripsAvailable ? 'No trips yet. Add one below.' : 'Trips are not set up yet.'}</p>`;
+
+  const trip = trips.find(item => item.id === selectedTripId);
+  if (!trip) { detail.innerHTML = '<p class="empty-state">Select a trip to see its expenses.</p>'; return; }
+  const expenses = tripExpenses(trip.id);
+  const total = tripTotal(trip.id);
+  const byCategory = Object.entries(expenses.reduce((totals, entry) => { totals[entry.category] = (totals[entry.category] || 0) + Number(entry.amount); return totals; }, {})).sort(([, left], [, right]) => right - left);
+  detail.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">${escapeHtml(tripDates(trip).toUpperCase())}</p><h2>${escapeHtml(trip.name)}</h2></div><div class="trip-actions"><button type="button" class="text-button" id="add-trip-expense">＋ Add expense</button><button type="button" class="text-button" id="edit-trip">Edit</button><button type="button" class="text-button remove-trip" id="delete-trip">Delete</button></div></div>
+    <div class="trip-total"><span>Total cost</span><strong>${currency(total)}</strong><small>${expenses.length} expense${expenses.length === 1 ? '' : 's'}</small></div>
+    ${byCategory.length ? `<div class="trip-categories">${byCategory.map(([category, amount]) => `<p>${escapeHtml(category)} <b>${currency(amount)} (${Math.round((amount / total) * 100)}%)</b></p>`).join('')}</div>` : ''}
+    <div class="trip-expenses">${expenses.length ? expenses.map(entry => `<div class="transaction"><span>${escapeHtml(entry.description || entry.category)}</span><span>${escapeHtml(entry.category)}</span><span>${dateText(entry.transaction_date)}</span><span class="amount expense">−${currency(entry.amount)}</span><button class="edit-entry" data-id="${entry.id}" aria-label="Edit ${escapeHtml(entry.description || entry.category)}">Edit</button></div>`).join('') : '<p class="empty-state">No expenses on this trip yet. Add a new one here, or edit an existing expense and choose this trip.</p>'}</div>`;
+}
+
+async function loadTrips() {
+  if (!currentUser) { trips = []; renderTripOptions(); return; }
+  const { data, error } = await supabaseClient.from('trips').select('*').order('start_date', { ascending: false, nullsFirst: true }).order('created_at', { ascending: false });
+  if (error) { console.error(error); tripsAvailable = false; trips = []; renderTripOptions(); return; }
+  tripsAvailable = true;
+  trips = data || [];
+  renderTripOptions(document.querySelector('#entry-form select[name="trip"]').value);
 }
 
 function resetAuthForm() {
@@ -446,7 +517,8 @@ function render() {
   list.innerHTML = visibleEntries.length ? visibleEntries.map(entry => {
     const description = escapeHtml(entry.description || entry.category);
     const category = escapeHtml(entry.category);
-    return `<div class="transaction"><span>${description}</span><span>${category}</span><span>${dateText(entry.transaction_date)}</span><span class="amount ${entry.type}">${entry.type === 'income' ? '+' : '−'}${currency(entry.amount)}</span><button class="edit-entry" data-id="${entry.id}" aria-label="Edit ${description}">Edit</button></div>`;
+    const trip = entry.trip_id && tripName(entry.trip_id);
+    return `<div class="transaction"><span>${description}${trip ? `<small class="trip-tag">✈ ${escapeHtml(trip)}</small>` : ''}</span><span>${category}</span><span>${dateText(entry.transaction_date)}</span><span class="amount ${entry.type}">${entry.type === 'income' ? '+' : '−'}${currency(entry.amount)}</span><button class="edit-entry" data-id="${entry.id}" aria-label="Edit ${description}">Edit</button></div>`;
   }).join('') : `<p class="empty-state">${selectedCategory ? 'No transactions in this category yet.' : 'No entries yet. Add your first transaction to get started.'}</p>`;
   loadMoreButton.hidden = visibleEntries.length >= filteredEntries.length;
   updateSummary();
@@ -454,6 +526,7 @@ function render() {
   renderCashFlowChart();
   renderTrendLineChart();
   renderTrendPieBreakdowns();
+  if (!document.querySelector('#trips-screen').hidden) renderTrips();
 }
 
 async function loadTransactions() {
@@ -474,25 +547,31 @@ async function updateSession() {
   document.querySelector('#open-dashboard').hidden = !currentUser;
   document.querySelector('#open-settings').hidden = !currentUser;
   document.querySelector('#open-trends').hidden = !currentUser;
-  if (!currentUser) { showTrends(false); showSettings(false); }
+  document.querySelector('#open-trips').hidden = !currentUser;
+  if (!currentUser) { showTrends(false); showSettings(false); showTrips(false); }
   await loadCategories();
+  await loadTrips();
   await loadTransactions();
 }
 
-document.querySelector('#open-modal').onclick = () => {
+function openNewEntry(tripId = '') {
   if (!currentUser) { authModal.classList.add('show'); return; }
   editingEntry = null;
   document.querySelector('#entry-form').reset();
+  renderTripOptions(tripId);
   document.querySelector('#entry-form input[name="date"]').value = new Date().toISOString().slice(0, 10);
   document.querySelector('#entry-form h2').textContent = 'Add an entry';
   document.querySelector('#entry-form .save').textContent = 'Save entry';
   document.querySelector('#delete-entry').hidden = true;
   modal.classList.add('show');
-};
+}
+document.querySelector('#open-modal').onclick = () => openNewEntry();
+document.querySelectorAll('#entry-form input[name="type"]').forEach(input => input.onchange = updateTripFieldVisibility);
 document.querySelector('#close-modal').onclick = () => modal.classList.remove('show');
 document.querySelector('#open-settings').onclick = () => showSettings(true);
 document.querySelector('#open-trends').onclick = () => showTrends(true);
-document.querySelector('#open-dashboard').onclick = () => { showTrends(false); showSettings(false); };
+document.querySelector('#open-trips').onclick = () => showTrips(true);
+document.querySelector('#open-dashboard').onclick = () => { showTrends(false); showSettings(false); showTrips(false); };
 document.querySelector('#dark-mode-toggle').onchange = event => setDarkMode(event.target.checked);
 document.querySelector('#smooth-all-incomes-toggle').onchange = event => setSmoothAllIncomes(event.target.checked);
 document.querySelector('#open-auth').onclick = () => {
@@ -513,6 +592,7 @@ document.querySelector('#entry-form').onsubmit = async event => {
   let amount;
   try { amount = calculateAmount(form.get('amount')); } catch (error) { alert(error.message); return; }
   const payload = { type: form.get('type'), amount, category: form.get('category'), transaction_date: form.get('date'), description: form.get('description') || null };
+  if (tripsAvailable) payload.trip_id = payload.type === 'expense' ? (form.get('trip') || null) : null;
   const { error } = editingEntry
     ? await supabaseClient.from('transactions').update(payload).eq('id', editingEntry.id)
     : await supabaseClient.from('transactions').insert({ ...payload, user_id: currentUser.id });
@@ -520,7 +600,7 @@ document.querySelector('#entry-form').onsubmit = async event => {
   event.target.reset(); modal.classList.remove('show'); await loadTransactions();
 };
 
-document.querySelector('#transaction-list').onclick = event => {
+function openEditEntry(event) {
   const button = event.target.closest('.edit-entry');
   if (!button) return;
   editingEntry = entries.find(entry => entry.id === button.dataset.id);
@@ -531,10 +611,75 @@ document.querySelector('#transaction-list').onclick = event => {
   form.elements.category.value = editingEntry.category;
   form.elements.date.value = editingEntry.transaction_date;
   form.elements.description.value = editingEntry.description || '';
+  renderTripOptions(editingEntry.trip_id || '');
   form.querySelector('h2').textContent = 'Edit entry';
   form.querySelector('.save').textContent = 'Save changes';
   document.querySelector('#delete-entry').hidden = false;
   modal.classList.add('show');
+}
+document.querySelector('#transaction-list').onclick = openEditEntry;
+
+document.querySelector('#trip-list').onclick = event => {
+  const row = event.target.closest('.trip-row');
+  if (!row) return;
+  selectedTripId = row.dataset.id;
+  renderTrips();
+};
+
+document.querySelector('#trip-detail').onclick = async event => {
+  if (event.target.closest('.edit-entry')) { openEditEntry(event); return; }
+  const trip = trips.find(item => item.id === selectedTripId);
+  if (!trip) return;
+  if (event.target.closest('#add-trip-expense')) { openNewEntry(trip.id); return; }
+  if (event.target.closest('#edit-trip')) {
+    const form = document.querySelector('#trip-form');
+    form.dataset.editing = trip.id;
+    form.elements['trip-name'].value = trip.name;
+    form.elements['trip-start'].value = trip.start_date || '';
+    form.elements['trip-end'].value = trip.end_date || '';
+    form.querySelector('.save').textContent = 'Save trip';
+    form.elements['trip-name'].focus();
+    return;
+  }
+  if (event.target.closest('#delete-trip')) {
+    if (!confirm(`Delete "${trip.name}"? Its expenses stay in your ledger, they just won't belong to a trip any more.`)) return;
+    const { error } = await supabaseClient.from('trips').delete().eq('id', trip.id);
+    if (error) { alert('This trip could not be deleted. Please try again.'); console.error(error); return; }
+    selectedTripId = null;
+    resetTripForm();
+    await loadTrips();
+    await loadTransactions();
+  }
+};
+
+function resetTripForm() {
+  const form = document.querySelector('#trip-form');
+  form.reset();
+  delete form.dataset.editing;
+  form.querySelector('.save').textContent = 'Add trip';
+}
+
+document.querySelector('#trip-form').onsubmit = async event => {
+  event.preventDefault();
+  const form = event.target;
+  const message = document.querySelector('#trip-message');
+  const name = form.elements['trip-name'].value.trim();
+  const start_date = form.elements['trip-start'].value || null;
+  const end_date = form.elements['trip-end'].value || null;
+  if (!name) { message.textContent = 'A trip name is required.'; return; }
+  if (start_date && end_date && end_date < start_date) { message.textContent = 'The end date must be on or after the start date.'; return; }
+  const payload = { name, start_date, end_date };
+  const editingId = form.dataset.editing;
+  const { data, error } = editingId
+    ? await supabaseClient.from('trips').update(payload).eq('id', editingId).select().single()
+    : await supabaseClient.from('trips').insert({ ...payload, user_id: currentUser.id }).select().single();
+  if (error) { message.textContent = error.message; return; }
+  message.textContent = '';
+  selectedTripId = data.id;
+  resetTripForm();
+  await loadTrips();
+  render();
+  renderTrips();
 };
 
 document.querySelector('#transaction-category-filter').onchange = () => {
