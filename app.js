@@ -6,12 +6,14 @@ const supabaseClient = window.supabase.createClient(
 let entries = [];
 const initialLedgerEntryCount = 20;
 const ledgerPageSize = 100;
+const fetchPageSize = 1000;
 let ledgerVisibleCount = initialLedgerEntryCount;
 let categories = [];
 let trips = [];
 let tripsAvailable = true;
 let selectedTripId = null;
 let currentUser = null;
+let sessionLoad = 0;
 let editingEntry = null;
 let passwordRecovery = false;
 let selectedPeriod = '30D';
@@ -21,6 +23,16 @@ const modal = document.querySelector('#modal');
 const authModal = document.querySelector('#auth-modal');
 const defaultCategories = ['Food', 'Rent & home', 'Car', 'Entertainment', 'Shopping', 'Paycheque', 'Other'];
 const periodLabels = { '1D': 'today', '7D': 'last 7 days', '30D': 'last 30 days', YTD: 'year to date', '1YR': 'last year', ALL: 'all time' };
+const breakdownColours = ['#4b9b68', '#aadf8d', '#f2b05d', '#ee8069', '#8fa7d6', '#b58ac7', '#89c8c2'];
+
+const pad = number => String(number).padStart(2, '0');
+const toDateKey = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+const toMonthKey = date => toDateKey(date).slice(0, 7);
+const parseDateKey = key => new Date(`${key}T12:00:00`);
+const todayKey = () => toDateKey(new Date());
+const currency = value => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(Number(value));
+const dateText = date => parseDateKey(date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
+const escapeHtml = value => String(value).replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[character]);
 
 function setDarkMode(enabled) {
   document.body.classList.toggle('dark-mode', enabled);
@@ -35,12 +47,13 @@ function setSmoothAllIncomes(enabled) {
   localStorage.removeItem('ledgerly-smooth-paycheques');
   render();
 }
-const currency = value => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(Number(value));
-const dateText = date => new Date(`${date}T12:00:00`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
-const escapeHtml = value => String(value).replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[character]);
 
 function calculateAmount(expression) {
-  const input = expression.replace(/\s/g, '');
+  const input = expression
+    .replace(/\s/g, '')
+    .replace(/[×xX]/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/[−–—]/g, '-');
   let position = 0;
   const readNumber = () => {
     const match = input.slice(position).match(/^(?:\d+(?:\.\d*)?|\.\d+)/);
@@ -54,7 +67,7 @@ function calculateAmount(expression) {
   };
   const multiplyDivide = () => {
     let value = primary();
-    while ('*/'.includes(input[position])) {
+    while (position < input.length && '*/'.includes(input[position])) {
       const operator = input[position++]; const right = primary();
       if (operator === '/' && right === 0) throw new Error('You cannot divide by zero.');
       value = operator === '*' ? value * right : value / right;
@@ -63,7 +76,7 @@ function calculateAmount(expression) {
   };
   const addSubtract = () => {
     let value = multiplyDivide();
-    while ('+-'.includes(input[position])) { const operator = input[position++]; const right = multiplyDivide(); value = operator === '+' ? value + right : value - right; }
+    while (position < input.length && '+-'.includes(input[position])) { const operator = input[position++]; const right = multiplyDivide(); value = operator === '+' ? value + right : value - right; }
     return value;
   };
   const result = addSubtract();
@@ -75,100 +88,106 @@ function selectedPeriodStart() {
   if (selectedPeriod === 'ALL') return null;
   const start = new Date();
   start.setHours(12, 0, 0, 0);
-  if (selectedPeriod === '1D') start.setDate(start.getDate());
   if (selectedPeriod === '7D') start.setDate(start.getDate() - 6);
   if (selectedPeriod === '30D') start.setDate(start.getDate() - 29);
   if (selectedPeriod === '1YR') start.setDate(start.getDate() - 364);
   if (selectedPeriod === 'YTD') start.setMonth(0, 1);
-  return `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
+  return toDateKey(start);
 }
 
 function entriesInSelectedPeriod() {
   const startDate = selectedPeriodStart();
-  const today = new Date();
-  const endDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const endDate = todayKey();
   return entries.filter(entry => entry.transaction_date <= endDate && (!startDate || entry.transaction_date >= startDate));
 }
 
-function updateSummary() {
-  document.querySelector('#expense-period-label').textContent = periodLabels[selectedPeriod].toUpperCase();
-}
-
-function renderCategoryBreakdown(type, prefix) {
-  const totals = entriesInSelectedPeriod().filter(entry => entry.type === type).reduce((byCategory, entry) => {
+// Income in the "Paycheque" category is grouped by its description (e.g. employer name).
+function breakdownTotals(list, type) {
+  return list.filter(entry => entry.type === type).reduce((byCategory, entry) => {
     const isPaycheque = type === 'income' && entry.category.trim().toLowerCase() === 'paycheque';
     const group = isPaycheque ? (entry.description?.trim() || 'Unlabelled paycheque') : entry.category;
     byCategory[group] = (byCategory[group] || 0) + Number(entry.amount);
     return byCategory;
   }, {});
+}
+
+function renderDonut(prefix, totals, emptyText) {
   const items = Object.entries(totals).sort(([, left], [, right]) => right - left);
   const total = items.reduce((sum, [, amount]) => sum + amount, 0);
   const donut = document.querySelector(`#${prefix}-donut`);
   const legend = document.querySelector(`#${prefix}-legend`);
   document.querySelector(`#${prefix}-donut-total`).textContent = currency(total);
   if (!total) {
-    donut.style.background = '#edf0ec';
-    legend.innerHTML = `<p class="empty-state">No ${type} in this period.</p>`;
+    // Clear the inline style so the stylesheet's light or dark empty colour applies.
+    donut.style.background = '';
+    legend.innerHTML = `<p class="empty-state">${emptyText}</p>`;
     return;
   }
-  const colours = ['#4b9b68', '#aadf8d', '#f2b05d', '#ee8069', '#8fa7d6', '#b58ac7', '#89c8c2'];
+  const colour = index => breakdownColours[index % breakdownColours.length];
   let start = 0;
   const segments = items.map(([, amount], index) => {
     const end = start + (amount / total) * 100;
-    const segment = `${colours[index % colours.length]} ${start}% ${end}%`;
+    const segment = `${colour(index)} ${start}% ${end}%`;
     start = end;
     return segment;
   });
   donut.style.background = `conic-gradient(${segments.join(', ')})`;
-  legend.innerHTML = items.map(([category, amount], index) => `<p><i style="background:${colours[index % colours.length]}"></i>${escapeHtml(category)} <b>${currency(amount)} (${Math.round((amount / total) * 100)}%)</b></p>`).join('');
+  legend.innerHTML = items.map(([category, amount], index) => `<p><i style="background:${colour(index)}"></i>${escapeHtml(category)} <b>${currency(amount)} (${Math.round((amount / total) * 100)}%)</b></p>`).join('');
 }
 
-function renderExpenseBreakdown() {
-  renderCategoryBreakdown('expense', 'expense');
-  renderCategoryBreakdown('income', 'income');
-  document.querySelector('#income-period-label').textContent = periodLabels[selectedPeriod].toUpperCase();
+function renderBreakdowns() {
+  const periodEntries = entriesInSelectedPeriod();
+  const label = periodLabels[selectedPeriod].toUpperCase();
+  renderDonut('expense', breakdownTotals(periodEntries, 'expense'), 'No expenses in this period.');
+  renderDonut('income', breakdownTotals(periodEntries, 'income'), 'No income in this period.');
+  document.querySelector('#expense-period-label').textContent = label;
+  document.querySelector('#income-period-label').textContent = label;
+}
+
+function seriesGeometry(series, low, spread) {
+  const coordinates = series.map((value, index) => ({
+    x: 20 + (560 * index) / Math.max(series.length - 1, 1),
+    y: 130 - ((value - low) / spread) * 100
+  }));
+  const points = coordinates.map(point => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
+  const area = `M${coordinates[0].x.toFixed(1)},140 L${points.replaceAll(' ', ' L')} L${coordinates[coordinates.length - 1].x.toFixed(1)},140 Z`;
+  return { points, area };
 }
 
 function renderCashFlowChart() {
   const periodStart = selectedPeriodStart();
   const end = new Date();
   end.setHours(12, 0, 0, 0);
-  const endDate = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
+  const endDate = toDateKey(end);
   const chartEntries = entries.filter(entry => entry.transaction_date <= endDate);
-  const allDates = chartEntries.map(entry => entry.transaction_date).sort();
-  let startDate = periodStart || allDates[0];
+  let startDate = periodStart || chartEntries.map(entry => entry.transaction_date).sort()[0];
   if (!periodStart && smoothAllIncomes) {
     const firstIncome = chartEntries.filter(entry => entry.type === 'income').map(entry => entry.transaction_date).sort()[0];
     if (firstIncome && (!startDate || firstIncome <= startDate)) {
-      const smoothingStart = new Date(`${firstIncome}T12:00:00`);
+      const smoothingStart = parseDateKey(firstIncome);
       smoothingStart.setDate(smoothingStart.getDate() - 13);
-      startDate = `${smoothingStart.getFullYear()}-${String(smoothingStart.getMonth() + 1).padStart(2, '0')}-${String(smoothingStart.getDate()).padStart(2, '0')}`;
+      startDate = toDateKey(smoothingStart);
     }
   }
-  const dateToString = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   const dailyTotals = {};
+  const addToDay = (key, amount) => { if (!startDate || key >= startDate) dailyTotals[key] = (dailyTotals[key] || 0) + amount; };
   chartEntries.forEach(entry => {
     const amount = entry.type === 'income' ? Number(entry.amount) : -Number(entry.amount);
-    if (!smoothAllIncomes || entry.type !== 'income') {
-      if (!startDate || entry.transaction_date >= startDate) dailyTotals[entry.transaction_date] = (dailyTotals[entry.transaction_date] || 0) + amount;
-      return;
-    }
-    const paychequeDate = new Date(`${entry.transaction_date}T12:00:00`);
+    if (!smoothAllIncomes || entry.type !== 'income') { addToDay(entry.transaction_date, amount); return; }
+    const incomeDate = parseDateKey(entry.transaction_date);
     for (let offset = 0; offset < 14; offset += 1) {
-      const date = new Date(paychequeDate);
+      const date = new Date(incomeDate);
       date.setDate(date.getDate() - offset);
-      const key = dateToString(date);
-      if (!startDate || key >= startDate) dailyTotals[key] = (dailyTotals[key] || 0) + amount / 14;
+      addToDay(toDateKey(date), amount / 14);
     }
   });
-  const periodEntries = Object.keys(dailyTotals);
   const total = Object.values(dailyTotals).reduce((sum, amount) => sum + amount, 0);
   const line = document.querySelector('#cash-flow-line');
   const area = document.querySelector('#cash-flow-area');
   const zeroLine = document.querySelector('#cash-flow-zero-line');
   const empty = document.querySelector('#cash-flow-empty');
   document.querySelector('#cash-flow-total').textContent = currency(total);
-  if (!periodEntries.length) {
+  if (!Object.keys(dailyTotals).length) {
     line.setAttribute('points', '20,80 580,80');
     area.setAttribute('d', 'M20,80 L580,80 L580,140 L20,140 Z');
     zeroLine.setAttribute('visibility', 'hidden');
@@ -178,35 +197,25 @@ function renderCashFlowChart() {
     return;
   }
   empty.hidden = true;
-  const dates = Object.keys(dailyTotals).sort();
-  const day = new Date(`${startDate}T12:00:00`);
-  const points = [];
+  const values = [];
   let cumulative = 0;
-  while (day <= end) {
-    const date = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
-    cumulative += dailyTotals[date] || 0;
-    points.push({ date, value: cumulative });
-    day.setDate(day.getDate() + 1);
+  for (const day = parseDateKey(startDate); day <= end; day.setDate(day.getDate() + 1)) {
+    cumulative += dailyTotals[toDateKey(day)] || 0;
+    values.push(cumulative);
   }
-  const values = points.map(point => point.value);
   const low = Math.min(...values, 0);
   const high = Math.max(...values, 0);
   const spread = high - low || 1;
-  const zeroY = 130 - ((0 - low) / spread) * 100;
-  const coordinates = points.map((point, index) => {
-    const x = 20 + (560 * index) / Math.max(points.length - 1, 1);
-    const y = 130 - ((point.value - low) / spread) * 100;
-    return { x, y };
-  });
-  const pointString = coordinates.map(point => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
-  line.setAttribute('points', pointString);
-  area.setAttribute('d', `M${coordinates[0].x.toFixed(1)},140 L${pointString.replaceAll(' ', ' L')} L${coordinates[coordinates.length - 1].x.toFixed(1)},140 Z`);
+  const zeroY = (130 - ((0 - low) / spread) * 100).toFixed(1);
+  const geometry = seriesGeometry(values, low, spread);
+  line.setAttribute('points', geometry.points);
+  area.setAttribute('d', geometry.area);
   zeroLine.setAttribute('x1', '20');
   zeroLine.setAttribute('x2', '580');
-  zeroLine.setAttribute('y1', zeroY.toFixed(1));
-  zeroLine.setAttribute('y2', zeroY.toFixed(1));
+  zeroLine.setAttribute('y1', zeroY);
+  zeroLine.setAttribute('y2', zeroY);
   zeroLine.setAttribute('visibility', 'visible');
-  const formatDate = date => new Date(`${date}T12:00:00`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: selectedPeriod === 'ALL' ? 'numeric' : undefined });
+  const formatDate = date => parseDateKey(date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: selectedPeriod === 'ALL' ? 'numeric' : undefined });
   document.querySelector('#cash-flow-start').textContent = formatDate(startDate);
   document.querySelector('#cash-flow-end').textContent = formatDate(endDate);
 }
@@ -221,84 +230,62 @@ function renderTrendLineChart() {
   const today = new Date();
   const start = new Date(today.getFullYear(), today.getMonth() - 11, 1, 12);
   const end = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12);
-  const dateKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const startKey = toDateKey(start);
+  const endKey = toDateKey(end);
   const dailyTotals = { income: {}, expense: {} };
-  entries.filter(entry => (!category || entry.category === category)).forEach(entry => {
-    if (entry.transaction_date >= dateKey(start) && entry.transaction_date <= dateKey(end)) dailyTotals[entry.type][entry.transaction_date] = (dailyTotals[entry.type][entry.transaction_date] || 0) + Number(entry.amount);
+  entries.filter(entry => !category || entry.category === category).forEach(entry => {
+    if (entry.transaction_date >= startKey && entry.transaction_date <= endKey) dailyTotals[entry.type][entry.transaction_date] = (dailyTotals[entry.type][entry.transaction_date] || 0) + Number(entry.amount);
   });
-  const points = { income: [], expense: [] };
+  const series = { income: [], expense: [] };
   const cumulative = { income: 0, expense: 0 };
   for (const date = new Date(start); date <= end; date.setDate(date.getDate() + 1)) {
-    const key = dateKey(date);
+    const key = toDateKey(date);
     for (const type of ['income', 'expense']) {
       cumulative[type] += dailyTotals[type][key] || 0;
-      points[type].push({ key, value: cumulative[type] });
+      series[type].push(cumulative[type]);
     }
   }
-  const allValues = [...points.income, ...points.expense].map(point => point.value);
+  const allValues = [...series.income, ...series.expense];
   const low = Math.min(...allValues, 0);
   const high = Math.max(...allValues, 0);
   const spread = high - low || 1;
-  const coordinates = type => points[type].map((point, index) => ({ x: 20 + (560 * index) / Math.max(points[type].length - 1, 1), y: 130 - ((point.value - low) / spread) * 100 }));
-  const setSeries = (type, pathId, areaId) => {
-    const series = coordinates(type);
-    const pointString = series.map(point => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
-    document.querySelector(`#${pathId}`).setAttribute('points', pointString);
-    document.querySelector(`#${areaId}`).setAttribute('d', `M${series[0].x.toFixed(1)},140 L${pointString.replaceAll(' ', ' L')} L${series[series.length - 1].x.toFixed(1)},140 Z`);
-  };
-  setSeries('income', 'trend-income-path', 'trend-income-area');
-  setSeries('expense', 'trend-expense-path', 'trend-expense-area');
-  const zeroLine = document.querySelector('#trend-line-zero-line');
-  const empty = document.querySelector('#trend-line-empty');
-  const hasIncome = Object.keys(dailyTotals.income).length > 0;
-  const hasExpenses = Object.keys(dailyTotals.expense).length > 0;
-  document.querySelector('#trend-income-path').setAttribute('visibility', hasIncome ? 'visible' : 'hidden');
-  document.querySelector('#trend-income-area').setAttribute('visibility', hasIncome ? 'visible' : 'hidden');
-  document.querySelector('#trend-expense-path').setAttribute('visibility', hasExpenses ? 'visible' : 'hidden');
-  document.querySelector('#trend-expense-area').setAttribute('visibility', hasExpenses ? 'visible' : 'hidden');
   const legendItems = document.querySelectorAll('.trends-line-card .bar-chart-legend span');
-  if (legendItems[0]) legendItems[0].style.display = hasIncome ? 'flex' : 'none';
-  if (legendItems[1]) legendItems[1].style.display = hasExpenses ? 'flex' : 'none';
-  zeroLine.setAttribute('visibility', 'hidden');
-  empty.hidden = hasIncome || hasExpenses;
-  document.querySelector('#trend-line-start').textContent = start.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
-  document.querySelector('#trend-line-end').textContent = end.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
+  let hasAny = false;
+  ['income', 'expense'].forEach((type, index) => {
+    const geometry = seriesGeometry(series[type], low, spread);
+    const path = document.querySelector(`#trend-${type}-path`);
+    const area = document.querySelector(`#trend-${type}-area`);
+    const hasData = Object.keys(dailyTotals[type]).length > 0;
+    hasAny = hasAny || hasData;
+    path.setAttribute('points', geometry.points);
+    area.setAttribute('d', geometry.area);
+    path.setAttribute('visibility', hasData ? 'visible' : 'hidden');
+    area.setAttribute('visibility', hasData ? 'visible' : 'hidden');
+    if (legendItems[index]) legendItems[index].style.display = hasData ? 'flex' : 'none';
+  });
+  document.querySelector('#trend-line-zero-line').setAttribute('visibility', 'hidden');
+  document.querySelector('#trend-line-empty').hidden = hasAny;
+  document.querySelector('#trend-line-start').textContent = dateText(startKey);
+  document.querySelector('#trend-line-end').textContent = dateText(endKey);
 }
 
 function renderTrendPieBreakdowns() {
   const select = document.querySelector('#trend-pie-month');
   const today = new Date();
+  const endKey = toDateKey(today);
   const months = Array.from({ length: 12 }, (_, index) => {
     const date = new Date(today.getFullYear(), today.getMonth() - index, 1, 12);
-    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-    return { key, label: date.toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) };
+    return { key: toMonthKey(date), label: date.toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) };
   });
   if (!months.some(month => month.key === trendPieMonth)) trendPieMonth = months[0].key;
   select.innerHTML = months.map(month => `<option value="${month.key}">${month.label}</option>`).join('');
   select.value = trendPieMonth;
-  ['expense', 'income'].forEach(type => {
-    const totals = entries.filter(entry => entry.type === type && entry.transaction_date.startsWith(trendPieMonth)).reduce((byCategory, entry) => {
-      const category = type === 'income' && entry.category.trim().toLowerCase() === 'paycheque' ? (entry.description?.trim() || 'Unlabelled paycheque') : entry.category;
-      byCategory[category] = (byCategory[category] || 0) + Number(entry.amount);
-      return byCategory;
-    }, {});
-    const items = Object.entries(totals).sort(([, left], [, right]) => right - left);
-    const total = items.reduce((sum, [, amount]) => sum + amount, 0);
-    const donut = document.querySelector(`#trend-${type}-donut`);
-    const legend = document.querySelector(`#trend-${type}-legend`);
-    document.querySelector(`#trend-${type}-donut-total`).textContent = currency(total);
-    if (!total) {
-      donut.style.background = '#edf0ec';
-      legend.innerHTML = `<p class="empty-state">No ${type} this month.</p>`;
-      return;
-    }
-    const colours = ['#4b9b68', '#aadf8d', '#f2b05d', '#ee8069', '#8fa7d6', '#b58ac7', '#89c8c2'];
-    let start = 0;
-    donut.style.background = `conic-gradient(${items.map(([, amount], index) => { const end = start + (amount / total) * 100; const segment = `${colours[index % colours.length]} ${start}% ${end}%`; start = end; return segment; }).join(', ')})`;
-    legend.innerHTML = items.map(([category, amount], index) => `<p><i style="background:${colours[index % colours.length]}"></i>${escapeHtml(category)} <b>${currency(amount)} (${Math.round((amount / total) * 100)}%)</b></p>`).join('');
-  });
+  const monthEntries = entries.filter(entry => entry.transaction_date.startsWith(trendPieMonth) && entry.transaction_date <= endKey);
+  renderDonut('trend-expense', breakdownTotals(monthEntries, 'expense'), 'No expenses this month.');
+  renderDonut('trend-income', breakdownTotals(monthEntries, 'income'), 'No income this month.');
 }
 
+// Averages use only completed months, so the current partial month does not drag them down.
 function renderTrendCategorySummary() {
   const trendsScreen = document.querySelector('#trends-screen');
   let section = document.querySelector('#trend-category-summary');
@@ -311,59 +298,52 @@ function renderTrendCategorySummary() {
 
   const today = new Date();
   const monthCount = 12;
-  const start = new Date(today.getFullYear(), today.getMonth() - (monthCount - 1), 1, 12);
-  const dateKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  const startKey = dateKey(start);
-  const endKey = dateKey(today);
-  const previousMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1, 12);
-  const previousMonthKey = `${previousMonth.getFullYear()}-${String(previousMonth.getMonth() + 1).padStart(2, '0')}`;
+  const start = new Date(today.getFullYear(), today.getMonth() - monthCount, 1, 12);
+  const previousMonthEnd = new Date(today.getFullYear(), today.getMonth(), 0, 12);
+  const startKey = toDateKey(start);
+  const endKey = toDateKey(previousMonthEnd);
+  const previousMonthKey = toMonthKey(previousMonthEnd);
   const periodEntries = entries.filter(entry => entry.transaction_date >= startKey && entry.transaction_date <= endKey);
   const earliestEntry = periodEntries.map(entry => entry.transaction_date).sort()[0];
-  const earliestMonth = earliestEntry ? new Date(`${earliestEntry.slice(0, 7)}-01T12:00:00`) : start;
-  const availableMonthCount = earliestEntry
-    ? Math.min(monthCount, (today.getFullYear() - earliestMonth.getFullYear()) * 12 + today.getMonth() - earliestMonth.getMonth() + 1)
-    : monthCount;
-  const categoryNames = [...new Set([...categories.map(category => category.name), ...entries.map(entry => entry.category)])].sort((left, right) => left.localeCompare(right));
-  const totals = categoryNames.reduce((result, category) => {
-    result[category] = { income: 0, expense: 0, previousIncome: 0, previousExpense: 0 };
-    return result;
-  }, {});
-
+  const earliestMonth = earliestEntry ? parseDateKey(`${earliestEntry.slice(0, 7)}-01`) : null;
+  const availableMonthCount = earliestMonth
+    ? Math.min(monthCount, (previousMonthEnd.getFullYear() - earliestMonth.getFullYear()) * 12 + previousMonthEnd.getMonth() - earliestMonth.getMonth() + 1)
+    : 0;
+  const emptyTotals = () => ({ income: { total: 0, previous: 0 }, expense: { total: 0, previous: 0 } });
+  const totals = {};
+  const overall = emptyTotals();
   periodEntries.forEach(entry => {
-    const category = entry.category;
-    if (!totals[category]) totals[category] = { income: 0, expense: 0, previousIncome: 0, previousExpense: 0 };
     const amount = Number(entry.amount);
-    totals[category][entry.type] += amount;
-    if (entry.transaction_date.startsWith(previousMonthKey)) totals[category][`previous${entry.type[0].toUpperCase()}${entry.type.slice(1)}`] += amount;
+    const isPrevious = entry.transaction_date.startsWith(previousMonthKey);
+    totals[entry.category] ||= emptyTotals();
+    for (const bucket of [totals[entry.category][entry.type], overall[entry.type]]) {
+      bucket.total += amount;
+      if (isPrevious) bucket.previous += amount;
+    }
   });
 
-  const totalValues = Object.values(totals).reduce((result, values) => {
-    result.income += values.income;
-    result.expense += values.expense;
-    result.previousIncome += values.previousIncome;
-    result.previousExpense += values.previousExpense;
-    return result;
-  }, { income: 0, expense: 0, previousIncome: 0, previousExpense: 0 });
   const rowData = [
-    ...Object.entries(totals).flatMap(([category, values]) => ['income', 'expense'].filter(type => {
-      const previous = values[`previous${type[0].toUpperCase()}${type.slice(1)}`];
-      return values[type] > 0 || previous > 0;
-    }).map(type => ({ category, type, values }))),
-    ...['income', 'expense'].filter(type => totalValues[type] > 0 || totalValues[`previous${type[0].toUpperCase()}${type.slice(1)}`] > 0).map(type => ({ category: 'All categories', type, values: totalValues }))
-  ];
-  const rows = rowData.map(({ category, type, values }) => {
-    const average = values[type] / availableMonthCount;
-    const previous = values[`previous${type[0].toUpperCase()}${type.slice(1)}`];
-    const difference = average ? ((previous - average) / average) * 100 : null;
-    const differenceText = previous === 0 || difference === null ? '-' : `${difference > 0 ? '+' : ''}${difference.toFixed(1)}%`;
-    const differenceClass = previous === 0 || difference === null ? 'muted' : difference > 0 ? 'trend-increase' : difference < 0 ? 'trend-decrease' : 'muted';
-    return { category, type, html: `<tr class="${category === 'All categories' ? 'trend-summary-total' : ''}"><td class="trend-category ${type}">${escapeHtml(category)}</td><td>${currency(average)}</td><td>${currency(previous)} <span class="trend-previous-diff ${differenceClass}">(${differenceText})</span></td></tr>` };
-  }).sort((left, right) => {
-    const typeOrder = { income: 0, expense: 1 };
-    return typeOrder[left.type] - typeOrder[right.type] || left.category.localeCompare(right.category);
-  }).map(row => row.html).join('');
+    ...Object.entries(totals).sort(([left], [right]) => left.localeCompare(right)).flatMap(([category, values]) => ['income', 'expense'].map(type => ({ category, type, values: values[type] }))),
+    ...['income', 'expense'].map(type => ({ category: 'All categories', type, values: overall[type] }))
+  ].filter(row => row.values.total > 0);
+  const typeOrder = { income: 0, expense: 1 };
+  const rows = rowData.sort((left, right) => typeOrder[left.type] - typeOrder[right.type]).map(({ category, type, values }) => {
+    const average = values.total / availableMonthCount;
+    const difference = ((values.previous - average) / average) * 100;
+    const hasDifference = values.previous > 0;
+    const differenceText = hasDifference ? `${difference > 0 ? '+' : ''}${difference.toFixed(1)}%` : '-';
+    const differenceClass = !hasDifference || difference === 0 ? 'muted' : difference > 0 ? 'trend-increase' : 'trend-decrease';
+    return `<tr class="${category === 'All categories' ? 'trend-summary-total' : ''}"><td class="trend-category ${type}">${escapeHtml(category)}</td><td>${currency(average)}</td><td>${currency(values.previous)} <span class="trend-previous-diff ${differenceClass}">(${differenceText})</span></td></tr>`;
+  }).join('');
 
-  section.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">CATEGORY SUMMARY</p><h2>Monthly averages</h2></div><p class="trend-summary-note">${availableMonthCount} month${availableMonthCount === 1 ? '' : 's'} available</p></div><div class="trend-summary-table-wrap"><table class="trend-summary-table"><thead><tr><th scope="col">Category</th><th scope="col">Avg.</th><th scope="col">Prev.</th></tr></thead><tbody>${rows || '<tr><td colspan="3" class="empty-state">No transactions in the last 12 months.</td></tr>'}</tbody></table></div>`;
+  const note = `${availableMonthCount} complete month${availableMonthCount === 1 ? '' : 's'}`;
+  section.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">CATEGORY SUMMARY</p><h2>Monthly averages</h2></div><p class="trend-summary-note">${note}</p></div><div class="trend-summary-table-wrap"><table class="trend-summary-table"><thead><tr><th scope="col">Category</th><th scope="col">Avg.</th><th scope="col">Prev.</th></tr></thead><tbody>${rows || '<tr><td colspan="3" class="empty-state">No transactions in the last 12 complete months.</td></tr>'}</tbody></table></div>`;
+}
+
+function renderTrends() {
+  renderTrendLineChart();
+  renderTrendPieBreakdowns();
+  renderTrendCategorySummary();
 }
 
 function showTrends(show) {
@@ -373,9 +353,7 @@ function showTrends(show) {
     document.body.classList.remove('show-settings');
     document.querySelector('#settings-screen').hidden = true;
     showTrips(false);
-    renderTrendLineChart();
-    renderTrendPieBreakdowns();
-    renderTrendCategorySummary();
+    renderTrends();
   }
 }
 
@@ -447,9 +425,10 @@ function renderTrips() {
     <div class="trip-expenses">${expenses.length ? expenses.map(entry => `<div class="transaction"><span>${escapeHtml(entry.description || entry.category)}</span><span>${escapeHtml(entry.category)}</span><span>${dateText(entry.transaction_date)}</span><span class="amount expense">−${currency(entry.amount)}</span><button class="edit-entry" data-id="${entry.id}" aria-label="Edit ${escapeHtml(entry.description || entry.category)}">Edit</button></div>`).join('') : '<p class="empty-state">No expenses on this trip yet. Add a new one here, or edit an existing expense and choose this trip.</p>'}</div>`;
 }
 
-async function loadTrips() {
+async function loadTrips(load = sessionLoad) {
   if (!currentUser) { trips = []; renderTripOptions(); return; }
   const { data, error } = await supabaseClient.from('trips').select('*').order('start_date', { ascending: false, nullsFirst: true }).order('created_at', { ascending: false });
+  if (load !== sessionLoad) return;
   if (error) { console.error(error); tripsAvailable = false; trips = []; renderTripOptions(); return; }
   tripsAvailable = true;
   trips = data || [];
@@ -469,12 +448,14 @@ function resetAuthForm() {
   document.querySelector('#auth-message').textContent = '';
 }
 
-function renderCategoryOptions(selectedCategory) {
+// When editing an entry whose category was renamed or removed, keep that name selectable.
+function renderCategoryOptions(selectedCategory, keepMissing = false) {
   const select = document.querySelector('#entry-form select[name="category"]');
-  const selected = selectedCategory || select.value;
-  const hasSelection = selected && categories.some(category => category.name === selected);
-  select.innerHTML = `<option value="" disabled selected>Choose category</option>${categories.map(category => `<option value="${escapeHtml(category.name)}">${escapeHtml(category.name)}</option>`).join('')}`;
-  if (hasSelection) select.value = selected;
+  const selected = selectedCategory ?? select.value;
+  const exists = categories.some(category => category.name === selected);
+  const missingOption = keepMissing && selected && !exists ? `<option value="${escapeHtml(selected)}">${escapeHtml(selected)} (removed)</option>` : '';
+  select.innerHTML = `<option value="" disabled selected>Choose category</option>${categories.map(category => `<option value="${escapeHtml(category.name)}">${escapeHtml(category.name)}</option>`).join('')}${missingOption}`;
+  if (exists || missingOption) select.value = selected;
 }
 
 function renderCategoryFilter() {
@@ -492,16 +473,19 @@ function renderCategories() {
   renderCategoryFilter();
 }
 
-async function loadCategories() {
+async function loadCategories(load = sessionLoad) {
   if (!currentUser) { categories = []; renderCategories(); return; }
-  let { data, error } = await supabaseClient.from('categories').select('*').order('name');
+  const fetchCategories = () => supabaseClient.from('categories').select('*').order('name');
+  let { data, error } = await fetchCategories();
   if (error) { console.error(error); return; }
   if (!data.length) {
-    const seeded = await supabaseClient.from('categories').insert(defaultCategories.map(name => ({ user_id: currentUser.id, name })));
+    // ignoreDuplicates makes seeding safe if two loads race on a brand-new account.
+    const seeded = await supabaseClient.from('categories').upsert(defaultCategories.map(name => ({ user_id: currentUser.id, name })), { onConflict: 'user_id,name', ignoreDuplicates: true });
     if (seeded.error) { console.error(seeded.error); return; }
-    ({ data, error } = await supabaseClient.from('categories').select('*').order('name'));
+    ({ data, error } = await fetchCategories());
     if (error) { console.error(error); return; }
   }
+  if (load !== sessionLoad) return;
   categories = data || [];
   renderCategories();
 }
@@ -521,45 +505,64 @@ function render() {
     return `<div class="transaction"><span>${description}${trip ? `<small class="trip-tag">✈ ${escapeHtml(trip)}</small>` : ''}</span><span>${category}</span><span>${dateText(entry.transaction_date)}</span><span class="amount ${entry.type}">${entry.type === 'income' ? '+' : '−'}${currency(entry.amount)}</span><button class="edit-entry" data-id="${entry.id}" aria-label="Edit ${description}">Edit</button></div>`;
   }).join('') : `<p class="empty-state">${selectedCategory ? 'No transactions in this category yet.' : 'No entries yet. Add your first transaction to get started.'}</p>`;
   loadMoreButton.hidden = visibleEntries.length >= filteredEntries.length;
-  updateSummary();
-  renderExpenseBreakdown();
+  renderBreakdowns();
   renderCashFlowChart();
-  renderTrendLineChart();
-  renderTrendPieBreakdowns();
+  if (!document.querySelector('#trends-screen').hidden) renderTrends();
   if (!document.querySelector('#trips-screen').hidden) renderTrips();
 }
 
-async function loadTransactions() {
+// Supabase returns at most 1,000 rows per request, so fetch in pages until every row is loaded.
+async function fetchAllTransactions() {
+  const rows = [];
+  for (let from = 0; ; from += fetchPageSize) {
+    const { data, error } = await supabaseClient
+      .from('transactions')
+      .select('*')
+      .order('transaction_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, from + fetchPageSize - 1);
+    if (error) return { error };
+    rows.push(...data);
+    if (data.length < fetchPageSize) return { data: rows };
+  }
+}
+
+async function loadTransactions(load = sessionLoad) {
   if (!currentUser) { entries = []; render(); return; }
-  const { data, error } = await supabaseClient.from('transactions').select('*').order('transaction_date', { ascending: false }).order('created_at', { ascending: false });
+  const { data, error } = await fetchAllTransactions();
   if (error) { console.error(error); return; }
-  entries = data || [];
+  if (load !== sessionLoad) return;
+  entries = data;
   ledgerVisibleCount = initialLedgerEntryCount;
   render();
 }
 
-async function updateSession() {
-  const { data: { session } } = await supabaseClient.auth.getSession();
+async function updateSession(session) {
+  const load = ++sessionLoad;
   currentUser = session?.user || null;
   const accountButton = document.querySelector('#open-auth');
   accountButton.textContent = currentUser ? currentUser.email.slice(0, 2).toUpperCase() : 'Sign in';
+  accountButton.setAttribute('aria-label', currentUser ? `Sign out of ${currentUser.email}` : 'Sign in');
+  accountButton.title = currentUser ? `Signed in as ${currentUser.email}. Click to sign out.` : '';
   accountButton.classList.toggle('signed-in', Boolean(currentUser));
   document.querySelector('#open-dashboard').hidden = !currentUser;
   document.querySelector('#open-settings').hidden = !currentUser;
   document.querySelector('#open-trends').hidden = !currentUser;
   document.querySelector('#open-trips').hidden = !currentUser;
   if (!currentUser) { showTrends(false); showSettings(false); showTrips(false); }
-  await loadCategories();
-  await loadTrips();
-  await loadTransactions();
+  await loadCategories(load);
+  await loadTrips(load);
+  await loadTransactions(load);
 }
 
 function openNewEntry(tripId = '') {
   if (!currentUser) { authModal.classList.add('show'); return; }
   editingEntry = null;
   document.querySelector('#entry-form').reset();
+  renderCategoryOptions('');
   renderTripOptions(tripId);
-  document.querySelector('#entry-form input[name="date"]').value = new Date().toISOString().slice(0, 10);
+  document.querySelector('#entry-form input[name="date"]').value = todayKey();
   document.querySelector('#entry-form h2').textContent = 'Add an entry';
   document.querySelector('#entry-form .save').textContent = 'Save entry';
   document.querySelector('#delete-entry').hidden = true;
@@ -575,7 +578,10 @@ document.querySelector('#open-dashboard').onclick = () => { showTrends(false); s
 document.querySelector('#dark-mode-toggle').onchange = event => setDarkMode(event.target.checked);
 document.querySelector('#smooth-all-incomes-toggle').onchange = event => setSmoothAllIncomes(event.target.checked);
 document.querySelector('#open-auth').onclick = () => {
-  if (currentUser) { supabaseClient.auth.signOut(); return; }
+  if (currentUser) {
+    if (confirm(`Sign out of ${currentUser.email}?`)) supabaseClient.auth.signOut();
+    return;
+  }
   resetAuthForm();
   authModal.classList.add('show');
 };
@@ -608,7 +614,7 @@ function openEditEntry(event) {
   const form = document.querySelector('#entry-form');
   form.elements.type.value = editingEntry.type;
   form.elements.amount.value = editingEntry.amount;
-  form.elements.category.value = editingEntry.category;
+  renderCategoryOptions(editingEntry.category, true);
   form.elements.date.value = editingEntry.transaction_date;
   form.elements.description.value = editingEntry.description || '';
   renderTripOptions(editingEntry.trip_id || '');
@@ -679,7 +685,6 @@ document.querySelector('#trip-form').onsubmit = async event => {
   resetTripForm();
   await loadTrips();
   render();
-  renderTrips();
 };
 
 document.querySelector('#transaction-category-filter').onchange = () => {
@@ -723,7 +728,6 @@ document.querySelector('#auth-form').onsubmit = async event => {
     if (error) { message.textContent = error.message; return; }
     resetAuthForm();
     authModal.classList.remove('show');
-    await updateSession();
     return;
   }
   if (action === 'reset-password') {
@@ -739,7 +743,7 @@ document.querySelector('#auth-form').onsubmit = async event => {
     : await supabaseClient.auth.signInWithPassword({ email, password });
   if (error) { message.textContent = error.message; return; }
   if (action === 'sign-up' && !data.session) { message.textContent = 'Check your email to confirm your account, then sign in.'; return; }
-  event.target.reset(); authModal.classList.remove('show'); await updateSession();
+  event.target.reset(); authModal.classList.remove('show');
 };
 
 document.querySelector('#category-form').onsubmit = async event => {
@@ -772,7 +776,9 @@ document.querySelector('#category-list').onclick = async event => {
   message.textContent = ''; await loadCategories();
 };
 
-supabaseClient.auth.onAuthStateChange(event => {
+// Supabase fires INITIAL_SESSION on page load, so this listener is the only place data is (re)loaded.
+// Token refreshes and profile updates keep the same user, so they don't trigger a reload.
+supabaseClient.auth.onAuthStateChange((event, session) => {
   if (event === 'PASSWORD_RECOVERY') {
     passwordRecovery = true;
     document.querySelector('#auth-title').textContent = 'Choose a new password';
@@ -784,8 +790,10 @@ supabaseClient.auth.onAuthStateChange(event => {
     document.querySelector('#auth-message').textContent = 'Choose a strong new password for your account.';
     authModal.classList.add('show');
   }
-  updateSession();
+  const sameUser = (session?.user?.id || null) === (currentUser?.id || null);
+  if (event !== 'INITIAL_SESSION' && sameUser) { currentUser = session?.user || null; return; }
+  // Defer so Supabase calls aren't made inside the auth callback, which can deadlock.
+  setTimeout(() => updateSession(session), 0);
 });
 setDarkMode(localStorage.getItem('ledgerly-dark-mode') === 'true');
 setSmoothAllIncomes(localStorage.getItem('ledgerly-smooth-all-incomes') === 'true' || localStorage.getItem('ledgerly-smooth-paycheques') === 'true');
-updateSession();
