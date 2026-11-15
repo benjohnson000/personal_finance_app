@@ -10,7 +10,8 @@ A personal income and expense tracker. It's a static site (plain HTML, CSS and J
 - **Quick entry:** a large amount field that accepts sums such as `52.50 / 2` or `3 × 12.99`, with inline validation.
 - **Trips:** group expenses into a trip to see its total cost and a breakdown by category.
 - **Settings:** your account and sign-out, a Light / Dark / System theme, optional income smoothing on the chart, and private categories you can rename or remove.
-- Works on phones, with a bottom tab bar and bottom-sheet forms, and with the keyboard throughout.
+- Works on phones, with a bottom tab bar, swiping between screens and bottom-sheet forms, and with the keyboard throughout.
+- Opens straight to your Ledger when you're signed in, filling in figures as they load.
 
 ## Setup
 
@@ -41,7 +42,8 @@ A personal income and expense tracker. It's a static site (plain HTML, CSS and J
 | `supabase.js` | Supabase client and keys |
 | `data.js` | Every database read and write |
 | `auth.js` | Sign-in, sign-up, password reset, sign-out, session changes |
-| `navigation.js` | Switching between the welcome, Ledger, Trends, Trips and Settings screens |
+| `navigation.js` | Switching between the welcome, Ledger, Trends, Trips and Settings screens, with slide-in and loading states |
+| `swipe.js` | Swipe left and right between screens on touch devices |
 | `ledger.js` | Net change hero and chart, period breakdowns, date-grouped transaction list |
 | `trends.js` | Trends screen: average saved, monthly bars, what's changing, category sheet |
 | `trends-data.js` | Trends calculations: month ranges, monthly totals, savings and category changes |

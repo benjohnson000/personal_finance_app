@@ -875,6 +875,34 @@ body.dark-mode .modal .amount-input input {
 .inline-form label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
 .inline-input { display: flex; gap: 8px; }
 
+/* Loading: hide figures and lists instead of flashing $0.00 or "No entries" */
+.shell .hero-figure, .shell .hero-note, .shell .cash-flow-chart, .shell .donut strong, .shell .legend,
+.shell .entry-list, .shell .month-chart, .shell .month-readout, .shell .change-list, .shell .trip-list {
+  transition: opacity 0.2s;
+}
+
+.shell[aria-busy="true"] .hero-figure, .shell[aria-busy="true"] .hero-note,
+.shell[aria-busy="true"] .cash-flow-chart, .shell[aria-busy="true"] .donut strong,
+.shell[aria-busy="true"] .legend, .shell[aria-busy="true"] .entry-list,
+.shell[aria-busy="true"] .month-chart, .shell[aria-busy="true"] .month-readout,
+.shell[aria-busy="true"] .change-list, .shell[aria-busy="true"] .trip-list {
+  opacity: 0;
+}
+
+/* Screen changes slide in from the side the screen sits on in the tab order */
+@keyframes slide-from-right {
+  from { opacity: 0.3; transform: translateX(28px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes slide-from-left {
+  from { opacity: 0.3; transform: translateX(-28px); }
+  to { opacity: 1; transform: none; }
+}
+
+.slide-from-right { animation: slide-from-right 0.22s ease-out; }
+.slide-from-left { animation: slide-from-left 0.22s ease-out; }
+
 /* Motion */
 @keyframes sheet-up {
   from { transform: translateY(100%); }
@@ -1020,6 +1048,6 @@ body.dark-mode .modal .amount-input input {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .modal { animation: none; }
+  .modal, .slide-from-left, .slide-from-right { animation: none; }
   .segmented span, .category-edit-hint { transition: none; }
 }

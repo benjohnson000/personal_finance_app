@@ -114,7 +114,7 @@ Separate content with whitespace first, then hairline borders. Avoid stacked bor
 - **Secondary button** (`.secondary-button`): a fully round pill with a 1px `--line` border, transparent fill and `--ink` text, at least 42px tall. Use beside a primary button, or alone for "Sign out" and "Show more".
 - **Text button** (`.text-button`): no background, `--green`, 12px, weight 700, at least 40px tall through padding. Add `.danger` for destructive actions and `.muted` for "Cancel".
 - **Destructive action:** a `.text-button.danger` in `--coral`, always behind a `confirm()`, and never the most prominent control.
-- **Navigation:** on desktop, pill-shaped `.nav-link`s in the top bar; the current one has a `--surface-muted` fill. On phones (700px or less) they're replaced by a floating bottom tab bar (`.tab-bar`): Ledger, Trends, a raised add button in the centre, Trips and Settings. Every nav button carries `data-screen`, and the current one gets `aria-current="page"`. The avatar opens Settings, which holds the account section and Sign out.
+- **Navigation:** on desktop, pill-shaped `.nav-link`s in the top bar; the current one has a `--surface-muted` fill. On phones (700px or less) they're replaced by a floating bottom tab bar (`.tab-bar`): Ledger, Trends, a raised add button in the centre, Trips and Settings. Every nav button carries `data-screen`, and the current one gets `aria-current="page"`. On touch screens you can also swipe left and right between Ledger, Trends, Trips and Settings, in that order. The avatar opens Settings, which holds the account section and Sign out.
 - **Hero card** (`.hero-card`): the eyebrow label ("NET CHANGE · LAST 30 DAYS") sits above a 44px Fraunces figure (36px on phones). The period pills live inside the card, top right on desktop and full width under the figure on phones. Use one per screen at most.
 - **Segmented control** (`.segmented`): a `--surface-muted` track with fully round segments; the selected segment is a raised `--surface` pill. Build it from real radio inputs that are visually hidden, so it works with the keyboard. Used for Expense/Income and Light/Dark/System. The hero's period pills are the dark-card version, with `aria-pressed`.
 - **Toggle** (`.theme-toggle`): a 39 × 22px track that turns `--green` when on, with a 0.2s knob slide. Use for on/off settings, never checkboxes.
@@ -133,7 +133,9 @@ Separate content with whitespace first, then hairline borders. Avoid stacked bor
 
 ## Motion
 
-Keep motion minimal and purposeful: 150–250ms ease for state changes such as toggles, hover and selection. The one larger movement is the phone bottom sheet sliding up (250ms ease-out). Don't animate on page load, bounce or make things decorative. Respect `prefers-reduced-motion` for anything longer than a simple fade; the sheet and segment transitions already switch off.
+Keep motion minimal and purposeful: 150–250ms ease for state changes such as toggles, hover and selection. The two larger movements are the phone bottom sheet sliding up (250ms ease-out) and screens sliding in by 28px from the side they sit on in the tab order (220ms ease-out), whether you tap a tab or swipe. Don't animate on page load, bounce or make things decorative. Respect `prefers-reduced-motion` for anything longer than a simple fade; the sheet, screen-slide and segment transitions already switch off.
+
+**Loading:** while data loads, figures, charts and lists fade to invisible (`main[aria-busy="true"]`) and fade back in when it arrives. Don't show placeholder zeros or "No entries" before data has loaded, and don't add spinners for loads this short.
 
 ## Writing and formatting
 

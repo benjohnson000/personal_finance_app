@@ -4,7 +4,7 @@ import { state } from './state.js';
 import { supabaseClient } from './supabase.js';
 import { loadCategories, loadTransactions, loadTrips } from './data.js';
 import { closeModal, openModal, setupModal } from './modal.js';
-import { setSignedInLayout, showScreen } from './navigation.js';
+import { currentScreenName, screenOrder, setLoading, setSignedInLayout, showScreen } from './navigation.js';
 import { renderAll } from './render.js';
 
 const authModal = $('#auth-modal');
@@ -52,18 +52,26 @@ function updateAccountDisplay() {
 
 async function updateSession(session) {
   const load = ++state.sessionLoad;
-  const wasSignedIn = Boolean(state.currentUser);
   state.currentUser = session?.user || null;
   const signedIn = Boolean(state.currentUser);
   updateAccountDisplay();
   setSignedInLayout(signedIn);
+  // Show the right screen straight away; data fills in when it arrives.
   if (!signedIn) showScreen('welcome');
+  else if (!screenOrder.includes(currentScreenName())) showScreen('ledger');
+  setLoading(signedIn);
   await loadCategories(load);
   await loadTrips(load);
   await loadTransactions(load);
   if (load !== state.sessionLoad) return;
-  if (signedIn && !wasSignedIn) showScreen('ledger');
-  else renderAll();
+  setLoading(false);
+  renderAll();
+}
+
+// Supabase keeps the session in localStorage, so a returning user can see the Ledger
+// before the session is confirmed, instead of a blank page.
+function hasStoredSession() {
+  try { return Object.keys(localStorage).some(key => key.startsWith('sb-') && key.endsWith('-auth-token')); } catch { return false; }
 }
 
 async function updatePassword(password) {
@@ -118,6 +126,14 @@ export function initAuth() {
   $('#welcome-sign-in').onclick = () => openAuthModal('sign-in');
   $('#welcome-sign-up').onclick = () => openAuthModal('sign-up');
   $('#sign-out').onclick = signOut;
+
+  if (hasStoredSession()) {
+    setSignedInLayout(true);
+    setLoading(true);
+    showScreen('ledger');
+  } else {
+    showScreen('welcome');
+  }
 
   // Supabase fires INITIAL_SESSION on page load, so this listener is the only place data is (re)loaded.
   // Token refreshes and profile updates keep the same user, so they don't trigger a reload.
