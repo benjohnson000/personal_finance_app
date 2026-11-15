@@ -6,9 +6,8 @@ A personal income and expense tracker. It's a static site (plain HTML, CSS and J
 
 - Log income and expenses. The amount field accepts simple sums such as `52.50 / 2` or `3 × 12.99`.
 - Ledger: net cash flow chart and expense/income breakdowns over 1D, 7D, 30D, YTD, 1YR or all time.
-- Trends: 12-month income and expense chart, monthly breakdowns, and per-category monthly averages.
 - Trips: group expenses into a trip to see its total cost.
-- Private categories per account, dark mode, and optional income smoothing on the cash flow chart.
+- Private categories per account, a light, dark or system theme, and optional income smoothing on the cash flow chart.
 
 ## Setup
 
@@ -39,15 +38,14 @@ A personal income and expense tracker. It's a static site (plain HTML, CSS and J
 | `supabase.js` | Supabase client and keys |
 | `data.js` | Every database read and write |
 | `auth.js` | Sign-in, sign-up, password reset, session changes |
-| `navigation.js` | Switching between Ledger, Trends, Trips and Settings |
+| `navigation.js` | Switching between the welcome, Ledger, Trips and Settings screens |
 | `ledger.js` | Transaction list, period breakdowns, net cash flow chart |
-| `trends.js` | 12-month chart, monthly donuts, category averages |
 | `trips.js` | Trips list and detail |
 | `categories.js` | Category list on the Settings screen |
-| `preferences.js` | Dark mode and income smoothing (stored per device) |
+| `preferences.js` | Theme (light, dark or system) and income smoothing, stored per device |
 | `entry-form.js` | Add/edit transaction modal |
 | `calculator.js` | Amount field arithmetic |
 | `charts.js` | Donut and SVG line chart helpers |
 | `transaction-row.js` | Shared transaction row markup |
-| `modal.js` | Open/close helpers for modals |
+| `modal.js` | Accessible modals: focus, Esc, inert background |
 | `utils.js` | Dates, currency, HTML escaping, select helpers |

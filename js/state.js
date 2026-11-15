@@ -19,6 +19,5 @@ export const state = {
   passwordRecovery: false,
   selectedPeriod: '30D',
   ledgerVisibleCount: ledgerInitialCount,
-  smoothAllIncomes: false,
-  trendPieMonth: ''
+  smoothAllIncomes: false
 };

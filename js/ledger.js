@@ -1,14 +1,18 @@
-// The default screen: transaction list, period breakdowns and the net cash flow chart.
-import { $, $$, currency, fillSelect, parseDateKey, toDateKey, todayKey, uniqueSorted } from './utils.js';
+// The Ledger screen: net change hero, period breakdowns and the transaction list.
+import { $, $$, dateText, fillSelect, parseDateKey, signedCurrency, toDateKey, todayKey, uniqueSorted } from './utils.js';
 import { state, periodLabels, ledgerInitialCount, ledgerPageSize } from './state.js';
-import { breakdownTotals, chartScale, cumulativeSeries, renderDonut, seriesGeometry } from './charts.js';
-import { editButtonId, transactionRow } from './transaction-row.js';
-import { openEditEntry } from './entry-form.js';
+import { attachChartReadout, breakdownTotals, chartScale, cumulativeSeries, renderDonut, seriesGeometry } from './charts.js';
+import { clickedEntryId, transactionRow } from './transaction-row.js';
+import { openEditEntry, openNewEntry } from './entry-form.js';
 import { tripName } from './trips.js';
+import { isScreenVisible } from './navigation.js';
 import { onRender } from './render.js';
 
 const incomeSmoothingDays = 14;
 const periodOffsets = { '1D': 0, '7D': 6, '30D': 29, '1YR': 364 };
+// Points currently drawn on the net change chart, read by the hover readout.
+let cashFlowData = null;
+let chartReadout = null;
 
 function selectedPeriodStart() {
   if (state.selectedPeriod === 'ALL') return null;
@@ -25,6 +29,37 @@ function entriesInSelectedPeriod() {
   return state.entries.filter(entry => entry.transaction_date <= endDate && (!startDate || entry.transaction_date >= startDate));
 }
 
+// ---- Transaction list ----------------------------------------------------
+
+function groupLabel(key, today, yesterday) {
+  if (key > today) return 'Upcoming';
+  if (key === today) return 'Today';
+  if (key === yesterday) return 'Yesterday';
+  const sameYear = key.slice(0, 4) === today.slice(0, 4);
+  return parseDateKey(key).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric', year: sameYear ? undefined : 'numeric' });
+}
+
+function groupByDay(entries) {
+  const today = todayKey();
+  const yesterdayDate = parseDateKey(today);
+  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+  const yesterday = toDateKey(yesterdayDate);
+  const groups = [];
+  entries.forEach(entry => {
+    const label = groupLabel(entry.transaction_date, today, yesterday);
+    if (groups.at(-1)?.label !== label) groups.push({ label, upcoming: label === 'Upcoming', entries: [] });
+    groups.at(-1).entries.push(entry);
+  });
+  // Show the soonest upcoming entry first.
+  groups.filter(group => group.upcoming).forEach(group => group.entries.reverse());
+  return groups;
+}
+
+function rowMeta(entry, upcoming) {
+  const trip = entry.trip_id && tripName(entry.trip_id);
+  return [entry.category, trip && `✈ ${trip}`, upcoming && dateText(entry.transaction_date)].filter(Boolean).join(' · ');
+}
+
 function renderTransactionList() {
   const filter = $('#transaction-category-filter');
   fillSelect(filter, '<option value="">All categories</option>', uniqueSorted([...state.categories.map(category => category.name), ...state.entries.map(entry => entry.category)]));
@@ -33,10 +68,15 @@ function renderTransactionList() {
   const visibleEntries = filteredEntries.slice(0, state.ledgerVisibleCount);
   const emptyText = selectedCategory ? 'No transactions in this category yet.' : 'No entries yet. Add your first transaction to get started.';
   $('#transaction-list').innerHTML = visibleEntries.length
-    ? visibleEntries.map(entry => transactionRow(entry, entry.trip_id && tripName(entry.trip_id))).join('')
+    ? groupByDay(visibleEntries).map(group => `<section class="entry-group${group.upcoming ? ' is-upcoming' : ''}"><h3 class="entry-group-title">${group.label}${group.upcoming ? '<span> · not counted in totals yet</span>' : ''}</h3>${group.entries.map(entry => transactionRow(entry, { meta: rowMeta(entry, group.upcoming), upcoming: group.upcoming })).join('')}</section>`).join('')
     : `<p class="empty-state">${emptyText}</p>`;
-  $('#load-more-transactions').hidden = visibleEntries.length >= filteredEntries.length;
+  const remaining = filteredEntries.length - visibleEntries.length;
+  const loadMore = $('#load-more-transactions');
+  loadMore.hidden = remaining <= 0;
+  loadMore.textContent = `Show ${Math.min(remaining, ledgerPageSize)} more`;
 }
+
+// ---- Breakdowns ----------------------------------------------------------
 
 function renderBreakdowns() {
   const periodEntries = entriesInSelectedPeriod();
@@ -45,7 +85,10 @@ function renderBreakdowns() {
   renderDonut('income', breakdownTotals(periodEntries, 'income'), 'No income in this period.');
   $('#expense-period-label').textContent = label;
   $('#income-period-label').textContent = label;
+  $('#cash-flow-period').textContent = label;
 }
+
+// ---- Net change chart ----------------------------------------------------
 
 // Net change per day. With smoothing on, each income is spread over its date and the 13 days before.
 function dailyNetTotals(chartEntries, startDate) {
@@ -86,12 +129,13 @@ function renderCashFlowChart() {
   const area = $('#cash-flow-area');
   const zeroLine = $('#cash-flow-zero-line');
   const hasData = Object.keys(dailyTotals).length > 0;
-  $('#cash-flow-total').textContent = currency(Object.values(dailyTotals).reduce((sum, amount) => sum + amount, 0));
+  const visibility = hasData ? 'visible' : 'hidden';
+  $('#cash-flow-total').textContent = signedCurrency(Object.values(dailyTotals).reduce((sum, amount) => sum + amount, 0), { plus: true });
   $('#cash-flow-empty').hidden = hasData;
-  zeroLine.setAttribute('visibility', hasData ? 'visible' : 'hidden');
+  [line, area, zeroLine].forEach(element => element.setAttribute('visibility', visibility));
+  chartReadout?.hide();
   if (!hasData) {
-    line.setAttribute('points', '20,80 580,80');
-    area.setAttribute('d', 'M20,80 L580,80 L580,140 L20,140 Z');
+    cashFlowData = null;
     $('#cash-flow-start').textContent = '';
     $('#cash-flow-end').textContent = '';
     return;
@@ -103,20 +147,28 @@ function renderCashFlowChart() {
   area.setAttribute('d', geometry.area);
   const zeroY = scale.y(0).toFixed(1);
   Object.entries({ x1: '20', x2: '580', y1: zeroY, y2: zeroY }).forEach(([name, value]) => zeroLine.setAttribute(name, value));
+  const firstDay = parseDateKey(startDate);
+  cashFlowData = {
+    coordinates: geometry.coordinates,
+    label: index => { const day = new Date(firstDay); day.setDate(day.getDate() + index); return dateText(toDateKey(day)); },
+    value: index => signedCurrency(values[index], { plus: true })
+  };
   const formatDate = key => parseDateKey(key).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: state.selectedPeriod === 'ALL' ? 'numeric' : undefined });
   $('#cash-flow-start').textContent = formatDate(startDate);
   $('#cash-flow-end').textContent = formatDate(endDate);
 }
 
 function renderLedger() {
+  if (!isScreenVisible('ledger')) return;
   renderTransactionList();
   renderBreakdowns();
   renderCashFlowChart();
 }
 
 export function initLedger() {
-  $('#load-more-transactions').classList.add('text-button');
-  $('#transaction-list').onclick = event => { const id = editButtonId(event); if (id) openEditEntry(id); };
+  chartReadout = attachChartReadout($('#cash-flow-chart'), () => cashFlowData);
+  $('#open-modal').onclick = () => openNewEntry();
+  $('#transaction-list').onclick = event => { const id = clickedEntryId(event); if (id) openEditEntry(id); };
   $('#transaction-category-filter').onchange = () => {
     state.ledgerVisibleCount = ledgerInitialCount;
     renderTransactionList();

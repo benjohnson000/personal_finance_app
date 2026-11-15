@@ -9,6 +9,13 @@ export const parseDateKey = key => new Date(`${key}T12:00:00`);
 export const todayKey = () => toDateKey(new Date());
 
 export const currency = value => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(Number(value));
+// Uses a true minus sign (−) rather than a hyphen for negative amounts.
+export const signedCurrency = (value, { plus = false } = {}) => {
+  const number = Number(value);
+  if (number < 0) return `−${currency(Math.abs(number))}`;
+  return `${plus && number > 0 ? '+' : ''}${currency(number)}`;
+};
+export const entryAmount = entry => `${entry.type === 'income' ? '+' : '−'}${currency(entry.amount)}`;
 export const dateText = key => parseDateKey(key).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
 export const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 export const percent = (part, whole) => Math.round((part / whole) * 100);

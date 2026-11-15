@@ -1,8 +1,8 @@
-// Shared chart pieces: category donuts and SVG line/area series.
+// Shared chart pieces: category donuts, SVG line/area series and the hover readout.
 import { $, currency, escapeHtml, percent } from './utils.js';
 
 const breakdownColours = ['#4b9b68', '#aadf8d', '#f2b05d', '#ee8069', '#8fa7d6', '#b58ac7', '#89c8c2'];
-const colour = index => breakdownColours[index % breakdownColours.length];
+export const chartColour = index => breakdownColours[index % breakdownColours.length];
 
 // Totals by category. Income in the "Paycheque" category is grouped by its description (e.g. employer).
 export function breakdownTotals(entries, type) {
@@ -14,9 +14,11 @@ export function breakdownTotals(entries, type) {
   }, {});
 }
 
+export const sortedTotals = totals => Object.entries(totals).sort(([, left], [, right]) => right - left);
+
 // Expects #<prefix>-donut, #<prefix>-legend and #<prefix>-donut-total in the page.
 export function renderDonut(prefix, totals, emptyText) {
-  const items = Object.entries(totals).sort(([, left], [, right]) => right - left);
+  const items = sortedTotals(totals);
   const total = items.reduce((sum, [, amount]) => sum + amount, 0);
   const donut = $(`#${prefix}-donut`);
   const legend = $(`#${prefix}-legend`);
@@ -30,30 +32,32 @@ export function renderDonut(prefix, totals, emptyText) {
   let start = 0;
   const segments = items.map(([, amount], index) => {
     const end = start + (amount / total) * 100;
-    const segment = `${colour(index)} ${start}% ${end}%`;
+    const segment = `${chartColour(index)} ${start}% ${end}%`;
     start = end;
     return segment;
   });
   donut.style.background = `conic-gradient(${segments.join(', ')})`;
-  legend.innerHTML = items.map(([category, amount], index) => `<p><i style="background:${colour(index)}"></i>${escapeHtml(category)} <b>${currency(amount)} (${percent(amount, total)}%)</b></p>`).join('');
+  legend.innerHTML = items.map(([category, amount], index) => `<p><i style="background:${chartColour(index)}"></i><span class="legend-name">${escapeHtml(category)}</span><b>${currency(amount)} <small>${percent(amount, total)}%</small></b></p>`).join('');
 }
 
 // Charts draw into a 600×160 viewBox: x from 20 to 580, values between y=130 (low) and y=30 (high).
+const viewBox = { width: 600, height: 160, left: 20, plotWidth: 560 };
+
 export function chartScale(values) {
   const low = Math.min(...values, 0);
   const high = Math.max(...values, 0);
   const spread = high - low || 1;
-  return { low, spread, y: value => 130 - ((value - low) / spread) * 100 };
+  return { y: value => 130 - ((value - low) / spread) * 100 };
 }
 
 export function seriesGeometry(series, scale) {
   const coordinates = series.map((value, index) => ({
-    x: 20 + (560 * index) / Math.max(series.length - 1, 1),
+    x: viewBox.left + (viewBox.plotWidth * index) / Math.max(series.length - 1, 1),
     y: scale.y(value)
   }));
   const points = coordinates.map(point => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
   const area = `M${coordinates[0].x.toFixed(1)},140 L${points.replaceAll(' ', ' L')} L${coordinates[coordinates.length - 1].x.toFixed(1)},140 Z`;
-  return { points, area };
+  return { points, area, coordinates };
 }
 
 // Running totals for each day from startDate to endDate (inclusive). dailyTotals is keyed by toKey(day).
@@ -65,4 +69,55 @@ export function cumulativeSeries(dailyTotals, startDate, endDate, toKey) {
     values.push(running);
   }
   return values;
+}
+
+// Hover, touch and arrow-key readout for a chart. getData() returns
+// { coordinates, label(index), value(index) } or null when there's nothing to read.
+export function attachChartReadout(chart, getData) {
+  const svg = chart.querySelector('svg');
+  const readout = chart.querySelector('.chart-readout');
+  const tooltip = readout.querySelector('.chart-tooltip');
+  let index = null;
+
+  const hide = () => { readout.hidden = true; index = null; };
+  const show = nextIndex => {
+    const data = getData();
+    if (!data || !data.coordinates.length) { hide(); return; }
+    index = Math.min(data.coordinates.length - 1, Math.max(0, nextIndex));
+    const point = data.coordinates[index];
+    const chartBox = chart.getBoundingClientRect();
+    const svgBox = svg.getBoundingClientRect();
+    const left = svgBox.left - chartBox.left + (point.x / viewBox.width) * svgBox.width;
+    const top = svgBox.top - chartBox.top + (point.y / viewBox.height) * svgBox.height;
+    readout.hidden = false;
+    readout.style.setProperty('--x', `${left}px`);
+    readout.style.setProperty('--y', `${top}px`);
+    readout.style.setProperty('--plot-top', `${svgBox.top - chartBox.top}px`);
+    readout.style.setProperty('--plot-height', `${svgBox.height}px`);
+    tooltip.classList.toggle('flip', left > chartBox.width / 2);
+    readout.querySelector('.chart-tooltip-label').textContent = data.label(index);
+    readout.querySelector('.chart-tooltip-value').textContent = data.value(index);
+  };
+  const indexAt = clientX => {
+    const data = getData();
+    if (!data) return 0;
+    const svgBox = svg.getBoundingClientRect();
+    const viewX = ((clientX - svgBox.left) / svgBox.width) * viewBox.width;
+    return Math.round(((viewX - viewBox.left) / viewBox.plotWidth) * (data.coordinates.length - 1));
+  };
+
+  chart.addEventListener('pointermove', event => show(indexAt(event.clientX)));
+  chart.addEventListener('pointerdown', event => show(indexAt(event.clientX)));
+  chart.addEventListener('pointerleave', hide);
+  chart.addEventListener('blur', hide);
+  chart.addEventListener('keydown', event => {
+    const data = getData();
+    if (!data) return;
+    const last = data.coordinates.length - 1;
+    const moves = { ArrowLeft: (index ?? last + 1) - 1, ArrowRight: (index ?? -1) + 1, Home: 0, End: last };
+    if (!(event.key in moves)) return;
+    event.preventDefault();
+    show(moves[event.key]);
+  });
+  return { hide };
 }

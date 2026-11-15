@@ -1,56 +1,69 @@
-// Sign-in, sign-up, password reset and reacting to session changes.
+// Sign-in, sign-up, password reset, sign-out and reacting to session changes.
 import { $ } from './utils.js';
 import { state } from './state.js';
 import { supabaseClient } from './supabase.js';
 import { loadCategories, loadTransactions, loadTrips } from './data.js';
 import { closeModal, openModal, setupModal } from './modal.js';
-import { setNavigationVisible, showScreen } from './navigation.js';
+import { setSignedInLayout, showScreen } from './navigation.js';
 import { renderAll } from './render.js';
 
 const authModal = $('#auth-modal');
 const authForm = $('#auth-form');
 const message = text => { $('#auth-message').textContent = text; };
 
-function setRecoveryMode(recovering) {
+// The modal has three modes: sign in, create an account, and choose a new password.
+const modes = {
+  'sign-in': { title: 'Sign in', submit: 'Sign in', switchTo: 'sign-up', switchLabel: 'Create an account', autocomplete: 'current-password' },
+  'sign-up': { title: 'Create your account', submit: 'Create account', switchTo: 'sign-in', switchLabel: 'I already have an account', autocomplete: 'new-password' },
+  recovery: { title: 'Choose a new password', submit: 'Update password', autocomplete: 'new-password' }
+};
+
+function setMode(mode) {
+  const config = modes[mode];
+  const recovering = mode === 'recovery';
   state.passwordRecovery = recovering;
-  $('#auth-title').textContent = recovering ? 'Choose a new password' : 'Sign in';
+  authForm.dataset.mode = mode;
+  $('#auth-title').textContent = config.title;
+  $('#auth-submit').textContent = config.submit;
+  $('#auth-submit').value = mode;
+  $('#auth-switch').textContent = config.switchLabel || '';
+  $('#auth-switch').hidden = recovering;
+  $('#auth-reset').hidden = mode !== 'sign-in';
   $('#email-field').hidden = recovering;
   authForm.elements.email.required = !recovering;
-  authForm.querySelector('.auth-secondary').hidden = recovering;
-  authForm.querySelector('.auth-link').hidden = recovering;
-  authForm.querySelector('.save').textContent = recovering ? 'Update password' : 'Sign in';
+  authForm.elements.password.autocomplete = config.autocomplete;
   message(recovering ? 'Choose a strong new password for your account.' : '');
 }
 
-function resetAuthForm() {
+export function openAuthModal(mode = 'sign-in') {
   authForm.reset();
-  setRecoveryMode(false);
-}
-
-export function openAuthModal() {
-  resetAuthForm();
+  setMode(mode);
   openModal(authModal);
 }
 
-function updateAccountButton() {
+function updateAccountDisplay() {
   const user = state.currentUser;
   const button = $('#open-auth');
   button.textContent = user ? user.email.slice(0, 2).toUpperCase() : 'Sign in';
-  button.setAttribute('aria-label', user ? `Sign out of ${user.email}` : 'Sign in');
-  button.title = user ? `Signed in as ${user.email}. Click to sign out.` : '';
+  button.setAttribute('aria-label', user ? `Account and settings for ${user.email}` : 'Sign in');
   button.classList.toggle('signed-in', Boolean(user));
+  $('#account-email').textContent = user?.email || '';
 }
 
 async function updateSession(session) {
   const load = ++state.sessionLoad;
+  const wasSignedIn = Boolean(state.currentUser);
   state.currentUser = session?.user || null;
-  updateAccountButton();
-  setNavigationVisible(Boolean(state.currentUser));
-  if (!state.currentUser) showScreen('ledger');
+  const signedIn = Boolean(state.currentUser);
+  updateAccountDisplay();
+  setSignedInLayout(signedIn);
+  if (!signedIn) showScreen('welcome');
   await loadCategories(load);
   await loadTrips(load);
   await loadTransactions(load);
-  if (load === state.sessionLoad) renderAll();
+  if (load !== state.sessionLoad) return;
+  if (signedIn && !wasSignedIn) showScreen('ledger');
+  else renderAll();
 }
 
 async function updatePassword(password) {
@@ -58,19 +71,19 @@ async function updatePassword(password) {
   message('Updating your password…');
   const { error } = await supabaseClient.auth.updateUser({ password });
   if (error) { message(error.message); return; }
-  resetAuthForm();
   closeModal(authModal);
 }
 
 async function sendPasswordReset(email) {
+  if (!email) { message('Enter your email first, then choose Forgot password.'); authForm.elements.email.focus(); return; }
   message('Sending password-reset email…');
   const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
   message(error ? error.message : 'If an account exists for that email, a reset link is on its way.');
 }
 
-async function signInOrUp(action, email, password) {
+async function signInOrUp(mode, email, password) {
   if (!password) { message('Enter your password to continue.'); return; }
-  const signingUp = action === 'sign-up';
+  const signingUp = mode === 'sign-up';
   message(signingUp ? 'Creating your account…' : 'Signing you in…');
   const { data, error } = signingUp
     ? await supabaseClient.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } })
@@ -78,14 +91,13 @@ async function signInOrUp(action, email, password) {
   if (error) { message(error.message); return; }
   if (signingUp && !data.session) { message('Check your email to confirm your account, then sign in.'); return; }
   // The SIGNED_IN event loads the new user's data.
-  authForm.reset();
   closeModal(authModal);
 }
 
 async function submitAuth(event) {
   event.preventDefault();
   const values = new FormData(authForm);
-  const action = event.submitter?.value || 'sign-in';
+  const action = event.submitter?.value || authForm.dataset.mode;
   const email = values.get('email');
   const password = values.get('password');
   if (state.passwordRecovery) return updatePassword(password);
@@ -93,19 +105,26 @@ async function submitAuth(event) {
   return signInOrUp(action, email, password);
 }
 
+function signOut() {
+  if (confirm(`Sign out of ${state.currentUser.email}?`)) supabaseClient.auth.signOut();
+}
+
 export function initAuth() {
-  setupModal(authModal, $('#close-auth'), resetAuthForm);
+  setupModal(authModal, $('#close-auth'), () => setMode('sign-in'));
   authForm.onsubmit = submitAuth;
-  $('#open-auth').onclick = () => {
-    if (!state.currentUser) { openAuthModal(); return; }
-    if (confirm(`Sign out of ${state.currentUser.email}?`)) supabaseClient.auth.signOut();
-  };
+  $('#auth-switch').onclick = () => { setMode(modes[authForm.dataset.mode].switchTo); authForm.elements.email.focus(); };
+  $('#auth-reset').formNoValidate = true;
+  $('#open-auth').onclick = () => (state.currentUser ? showScreen('settings') : openAuthModal());
+  $('#welcome-sign-in').onclick = () => openAuthModal('sign-in');
+  $('#welcome-sign-up').onclick = () => openAuthModal('sign-up');
+  $('#sign-out').onclick = signOut;
 
   // Supabase fires INITIAL_SESSION on page load, so this listener is the only place data is (re)loaded.
   // Token refreshes and profile updates keep the same user, so they don't trigger a reload.
   supabaseClient.auth.onAuthStateChange((event, session) => {
     if (event === 'PASSWORD_RECOVERY') {
-      setRecoveryMode(true);
+      authForm.reset();
+      setMode('recovery');
       openModal(authModal);
     }
     const sameUser = (session?.user?.id || null) === (state.currentUser?.id || null);

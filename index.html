@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#10241d" />
+    <meta name="theme-color" content="#f7f8f4" />
     <title>Ledgerly — Personal finance</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,31 +16,230 @@
     <main class="shell">
       <header class="topbar">
         <a class="brand" href="#">ledgerly<span>.</span></a>
-        <div class="account-actions"><button class="settings-button" id="open-dashboard" type="button" hidden>Ledger</button><button class="settings-button" id="open-trends" type="button" hidden>Trends</button><button class="settings-button" id="open-trips" type="button" hidden>Trips</button><button class="settings-button" id="open-settings" type="button" aria-label="Open settings" hidden>Settings</button><button class="avatar" id="open-auth" type="button" aria-label="Sign in">Sign in</button></div>
+        <nav class="top-nav" id="top-nav" aria-label="Main" hidden>
+          <button class="nav-link" type="button" data-screen="ledger">Ledger</button>
+          <button class="nav-link" type="button" data-screen="trips">Trips</button>
+          <button class="nav-link" type="button" data-screen="settings">Settings</button>
+        </nav>
+        <button class="avatar" id="open-auth" type="button" aria-label="Sign in">Sign in</button>
       </header>
 
-      <section class="welcome dashboard-section">
-        <div><p class="eyebrow">PERSONAL FINANCE</p><h1>Your ledger</h1></div>
-        <button class="add-button" id="open-modal"><span>＋</span> Add entry</button>
+      <!-- Signed out -->
+      <section class="welcome-screen" id="welcome-screen" hidden>
+        <p class="eyebrow">PERSONAL FINANCE</p>
+        <h1>See where your money goes.</h1>
+        <p class="welcome-copy">Ledgerly is a simple, private ledger for your income and expenses. Log what comes in and goes out, see your cash flow at a glance, and total up the cost of a trip.</p>
+        <div class="welcome-actions">
+          <button class="add-button" id="welcome-sign-up" type="button">Create an account</button>
+          <button class="secondary-button" id="welcome-sign-in" type="button">Sign in</button>
+        </div>
+        <ul class="welcome-points">
+          <li><strong>Private by default</strong>Only you can see your entries.</li>
+          <li><strong>Quick to log</strong>Type sums like 52.50 / 2 right in the amount.</li>
+          <li><strong>Clear at a glance</strong>Spending by category, over any period.</li>
+        </ul>
       </section>
 
-      <section class="cash-flow-card dashboard-section" aria-labelledby="cash-flow-title"><div><p class="eyebrow">CASH FLOW</p><h2 id="cash-flow-title">Net change <span id="cash-flow-total">$0.00</span></h2></div><div class="cash-flow-chart" id="cash-flow-chart" aria-label="Cumulative net cash flow"><svg viewBox="0 0 600 160" preserveAspectRatio="none"><path id="cash-flow-area"/><line id="cash-flow-zero-line"/><polyline id="cash-flow-line"/></svg><p id="cash-flow-empty">No entries in this period.</p><div class="cash-flow-labels"><span id="cash-flow-start"></span><span id="cash-flow-end"></span></div></div></section>
+      <!-- Ledger -->
+      <section class="ledger-screen" id="ledger-screen" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">PERSONAL FINANCE</p><h1>Your ledger</h1></div>
+          <button class="add-button header-add" id="open-modal" type="button"><span aria-hidden="true">＋</span> Add entry</button>
+        </div>
 
-      <nav class="period-selector dashboard-section" aria-label="Reporting period"><button type="button" data-period="1D">1D</button><button type="button" data-period="7D">7D</button><button type="button" data-period="30D" aria-pressed="true">30D</button><button type="button" data-period="YTD">YTD</button><button type="button" data-period="1YR">1YR</button><button type="button" data-period="ALL">All-Time</button></nav>
+        <section class="cash-flow-card hero-card" aria-labelledby="net-change-label">
+          <div class="hero-top">
+            <div>
+              <p class="eyebrow" id="net-change-label">NET CHANGE · <span id="cash-flow-period">LAST 30 DAYS</span></p>
+              <p class="hero-figure" id="cash-flow-total">$0.00</p>
+            </div>
+            <div class="period-selector" role="group" aria-label="Reporting period">
+              <button type="button" data-period="1D" aria-pressed="false">1D</button>
+              <button type="button" data-period="7D" aria-pressed="false">7D</button>
+              <button type="button" data-period="30D" aria-pressed="true">30D</button>
+              <button type="button" data-period="YTD" aria-pressed="false">YTD</button>
+              <button type="button" data-period="1YR" aria-pressed="false">1Y</button>
+              <button type="button" data-period="ALL" aria-pressed="false">All</button>
+            </div>
+          </div>
+          <div class="cash-flow-chart" id="cash-flow-chart" tabindex="0" role="group" aria-label="Running net change chart. Use the left and right arrow keys to read values.">
+            <svg viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true"><path id="cash-flow-area"/><line id="cash-flow-zero-line"/><polyline id="cash-flow-line"/></svg>
+            <div class="chart-readout" hidden>
+              <span class="chart-guide"></span>
+              <span class="chart-dot"></span>
+              <span class="chart-tooltip" aria-live="polite"><span class="chart-tooltip-label"></span><strong class="chart-tooltip-value"></strong></span>
+            </div>
+            <p id="cash-flow-empty" hidden>No entries in this period.</p>
+            <div class="cash-flow-labels" aria-hidden="true"><span id="cash-flow-start"></span><span id="cash-flow-end"></span></div>
+          </div>
+        </section>
 
-      <section class="content-grid breakdown-grid dashboard-section"><article class="panel spending expense-breakdown"><div class="panel-heading"><div><p class="eyebrow" id="expense-period-label">LAST 30 DAYS</p><h2>Expense breakdown</h2></div></div><div class="spending-content"><div class="donut" id="expense-donut"><span>Expenses<strong id="expense-donut-total">$0.00</strong></span></div><div class="legend" id="expense-legend"><p class="empty-state">No expenses in this period.</p></div></div></article><article class="panel spending income-breakdown"><div class="panel-heading"><div><p class="eyebrow" id="income-period-label">LAST 30 DAYS</p><h2>Income breakdown</h2></div></div><div class="spending-content"><div class="donut" id="income-donut"><span>Income<strong id="income-donut-total">$0.00</strong></span></div><div class="legend" id="income-legend"><p class="empty-state">No income in this period.</p></div></div></article></section>
+        <section class="content-grid breakdown-grid">
+          <article class="panel spending expense-breakdown">
+            <div class="panel-heading"><div><p class="eyebrow" id="expense-period-label">LAST 30 DAYS</p><h2>Expense breakdown</h2></div></div>
+            <div class="spending-content">
+              <div class="donut" id="expense-donut"><span>Expenses<strong id="expense-donut-total">$0.00</strong></span></div>
+              <div class="legend" id="expense-legend"><p class="empty-state">No expenses in this period.</p></div>
+            </div>
+          </article>
+          <article class="panel spending income-breakdown">
+            <div class="panel-heading"><div><p class="eyebrow" id="income-period-label">LAST 30 DAYS</p><h2>Income breakdown</h2></div></div>
+            <div class="spending-content">
+              <div class="donut" id="income-donut"><span>Income<strong id="income-donut-total">$0.00</strong></span></div>
+              <div class="legend" id="income-legend"><p class="empty-state">No income in this period.</p></div>
+            </div>
+          </article>
+        </section>
 
-      <section class="panel transactions dashboard-section"><div class="panel-heading"><div><p class="eyebrow">RECENT ACTIVITY</p><h2>Transactions</h2></div><label class="transaction-filter">Category<select id="transaction-category-filter"></select></label></div><div class="table-head"><span>Transaction</span><span>Category</span><span>Date</span><span>Amount</span></div><div id="transaction-list"></div><button class="load-more" id="load-more-transactions" type="button" hidden>Load 100 more</button></section>
+        <section class="panel transactions">
+          <div class="panel-heading">
+            <div><p class="eyebrow">RECENT ACTIVITY</p><h2>Transactions</h2></div>
+            <label class="transaction-filter">Category<select id="transaction-category-filter"></select></label>
+          </div>
+          <div id="transaction-list" class="entry-list"></div>
+          <button class="secondary-button load-more" id="load-more-transactions" type="button" hidden>Show 100 more</button>
+        </section>
+      </section>
 
-      <section class="trends-screen" id="trends-screen" hidden><div class="trends-heading"><div><p class="eyebrow">CASH FLOW TRENDS</p><h1>Monthly overview</h1><p>Income and expenses over the last 12 months.</p></div></div><section class="cash-flow-card trends-line-card" aria-labelledby="trend-line-title"><div class="trend-line-heading"><div><p class="eyebrow">CASH FLOW</p><h2 id="trend-line-title">Income &amp; expenses</h2></div><div class="trend-controls"><label class="transaction-filter">Category<select id="trend-category-filter"><option value="">All categories</option></select></label><div class="bar-chart-legend"><span><i class="income-bar"></i>Income</span><span><i class="expense-bar"></i>Expenses</span></div></div></div><div class="cash-flow-chart" id="trend-line-chart" aria-label="Income and expenses over time"><svg viewBox="0 0 600 160" preserveAspectRatio="none"><path id="trend-income-area"/><path id="trend-expense-area"/><line id="trend-line-zero-line"/><polyline id="trend-income-path"/><polyline id="trend-expense-path"/></svg><p id="trend-line-empty">No entries in this period.</p><div class="cash-flow-labels"><span id="trend-line-start"></span><span id="trend-line-end"></span></div></div></section><div class="trend-pie-toolbar"><label class="transaction-filter">Month<select id="trend-pie-month"></select></label></div><section class="content-grid breakdown-grid trends-breakdown-grid"><article class="panel spending expense-breakdown"><div class="panel-heading"><div><p class="eyebrow">EXPENSES</p><h2>Expense breakdown</h2></div></div><div class="spending-content"><div class="donut" id="trend-expense-donut"><span>Expenses<strong id="trend-expense-donut-total">$0.00</strong></span></div><div class="legend" id="trend-expense-legend"><p class="empty-state">No expenses this month.</p></div></div></article><article class="panel spending income-breakdown"><div class="panel-heading"><div><p class="eyebrow">INCOME</p><h2>Income breakdown</h2></div></div><div class="spending-content"><div class="donut" id="trend-income-donut"><span>Income<strong id="trend-income-donut-total">$0.00</strong></span></div><div class="legend" id="trend-income-legend"><p class="empty-state">No income this month.</p></div></div></article></section></section>
+      <!-- Trips -->
+      <section class="trips-screen" id="trips-screen" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">TRAVEL</p><h1>Trips</h1><p>Group expenses into a trip to see what it cost in total.</p></div>
+          <button class="add-button" id="new-trip" type="button"><span aria-hidden="true">＋</span> New trip</button>
+        </div>
+        <p class="form-message trips-unavailable" id="trips-unavailable" hidden>Trips need a quick database update. Run <code>supabase_schema.sql</code> in the Supabase SQL editor, then reload.</p>
+        <div class="trips-layout">
+          <section class="panel trips-panel">
+            <div class="panel-heading"><div><p class="eyebrow">YOUR TRIPS</p><h2>All trips</h2></div></div>
+            <div id="trip-list" class="trip-list"></div>
+          </section>
+          <section class="panel trip-detail" id="trip-detail"><p class="empty-state">Select a trip to see its expenses.</p></section>
+        </div>
+      </section>
 
-      <section class="trips-screen" id="trips-screen" hidden><div class="page-heading"><div><p class="eyebrow">TRAVEL</p><h1>Trips</h1><p>Group expenses into a trip to see what it cost in total.</p></div></div><p class="auth-note trips-unavailable" id="trips-unavailable" hidden>Trips need a quick database update. Run the trips section of <code>supabase_schema.sql</code> in the Supabase SQL editor, then reload.</p><div class="trips-layout"><section class="panel trips-panel"><div class="panel-heading"><div><p class="eyebrow">YOUR TRIPS</p><h2>All trips</h2></div></div><div id="trip-list" class="trip-list"></div><form id="trip-form" class="category-form trip-form"><label>Trip name<input required name="trip-name" type="text" maxlength="60" placeholder="e.g. Lisbon 2026" /></label><div class="trip-form-dates"><label>Start<input name="trip-start" type="date" /></label><label>End<input name="trip-end" type="date" /></label></div><button class="save" type="submit">Add trip</button><p class="auth-note" id="trip-message" role="status"></p></form></section><section class="panel trip-detail" id="trip-detail"><p class="empty-state">Select a trip to see its expenses.</p></section></div></section>
+      <!-- Settings -->
+      <section class="settings-screen" id="settings-screen" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">SETTINGS</p><h1>Settings</h1><p>Your account, appearance and categories.</p></div>
+        </div>
+        <div class="settings-grid">
+          <section class="panel settings-account" aria-labelledby="account-title">
+            <p class="eyebrow">ACCOUNT</p>
+            <h2 id="account-title">Account</h2>
+            <div class="account-row">
+              <div><span class="account-label">Signed in as</span><strong id="account-email"></strong></div>
+              <button class="secondary-button" id="sign-out" type="button">Sign out</button>
+            </div>
+          </section>
 
-      <section class="settings-screen" id="settings-screen" hidden><div class="page-heading"><div><p class="eyebrow">SETTINGS</p><h1>Preferences</h1><p>Manage your appearance and transaction categories.</p></div></div><section class="panel settings-panel"><div class="settings-page-section"><p class="eyebrow">APPEARANCE</p><div class="settings-heading"><h2>Theme</h2><label class="theme-toggle"><span>Dark mode</span><input id="dark-mode-toggle" type="checkbox" role="switch" /><i></i></label></div></div><div class="settings-divider"></div><div class="settings-page-section"><p class="eyebrow">LEDGER GRAPH</p><div class="settings-heading"><div><h2>Smooth all incomes</h2><p class="settings-note">Spread every income entry evenly across its date and the previous 13 days on the net-change graph.</p></div><label class="theme-toggle"><input id="smooth-all-incomes-toggle" type="checkbox" role="switch" /><i></i></label></div></div><div class="settings-divider"></div><div><p class="eyebrow">CATEGORIES</p><h2>Transaction categories</h2><p class="settings-note">Categories are private to your account. Removing one does not change older transactions.</p><div id="category-list" class="category-list"></div><form id="category-form" class="category-form"><label>Add category<input required name="category-name" type="text" maxlength="40" placeholder="e.g. Health" /></label><button class="save" type="submit">Add category</button></form><p class="auth-note" id="category-message" role="status"></p></div></section></section>
+          <section class="panel settings-appearance" aria-labelledby="appearance-title">
+            <p class="eyebrow">APPEARANCE</p>
+            <h2 id="appearance-title">Theme</h2>
+            <fieldset class="segmented theme-choice">
+              <legend class="visually-hidden">Theme</legend>
+              <label><input type="radio" name="theme" value="light" /><span>Light</span></label>
+              <label><input type="radio" name="theme" value="dark" /><span>Dark</span></label>
+              <label><input type="radio" name="theme" value="system" /><span>System</span></label>
+            </fieldset>
+            <div class="settings-divider"></div>
+            <div class="settings-heading">
+              <div>
+                <h2 id="smoothing-title">Smooth incomes</h2>
+                <p class="settings-note">Spread each income evenly across its date and the 13 days before it on the net change chart.</p>
+              </div>
+              <label class="theme-toggle"><span class="visually-hidden">Smooth incomes</span><input id="smooth-all-incomes-toggle" type="checkbox" role="switch" /><i></i></label>
+            </div>
+          </section>
+
+          <section class="panel settings-categories" aria-labelledby="categories-title">
+            <p class="eyebrow">CATEGORIES</p>
+            <h2 id="categories-title">Transaction categories</h2>
+            <p class="settings-note">Private to your account. Renaming or removing a category doesn't change older transactions.</p>
+            <ul id="category-list" class="category-list"></ul>
+            <form id="category-form" class="inline-form">
+              <label for="new-category">Add a category</label>
+              <div class="inline-input">
+                <input id="new-category" required name="category-name" type="text" maxlength="40" placeholder="e.g. Health" />
+                <button class="secondary-button" type="submit">Add</button>
+              </div>
+            </form>
+            <p class="form-message" id="category-message" role="status"></p>
+          </section>
+        </div>
+      </section>
     </main>
 
-    <div class="modal-wrap" id="modal" aria-hidden="true"><form class="modal" id="entry-form"><button type="button" class="close" id="close-modal" aria-label="Close">×</button><p class="eyebrow">NEW TRANSACTION</p><h2>Add an entry</h2><div class="type-toggle"><label><input type="radio" name="type" value="expense" checked /> Expense</label><label><input type="radio" name="type" value="income" /> Income</label></div><label>Amount<input required name="amount" type="text" inputmode="decimal" placeholder="0.00 or 52.50 / 2" /><small class="field-hint">You can use +, −, ×, ÷, and parentheses.</small></label><label>Category<select required name="category"></select></label><label class="trip-field" id="trip-field" hidden>Trip<select name="trip"><option value="">No trip</option></select></label><label>Date<input name="date" type="date" /></label><label>Description<input name="description" type="text" placeholder="What was this for?" /></label><button class="save" type="submit">Save entry</button><button class="delete-entry" id="delete-entry" type="button" hidden>Delete entry</button></form></div>
-    <div class="modal-wrap" id="auth-modal" aria-hidden="true"><form class="modal" id="auth-form"><button type="button" class="close" id="close-auth" aria-label="Close">×</button><p class="eyebrow">YOUR PRIVATE LEDGER</p><h2 id="auth-title">Sign in</h2><label id="email-field">Email<input required name="email" type="email" autocomplete="email" placeholder="you@example.com" /></label><label>Password<input name="password" type="password" minlength="8" autocomplete="current-password" placeholder="At least 8 characters" /></label><p class="auth-note" id="auth-message" role="status"></p><button class="save" type="submit" name="action" value="sign-in">Sign in</button><button class="auth-secondary" type="submit" name="action" value="sign-up">Create an account</button><button class="auth-link" type="submit" name="action" value="reset-password">Forgot password?</button></form></div>
+    <!-- Phone navigation -->
+    <nav class="tab-bar" id="tab-bar" aria-label="Main" hidden>
+      <button class="tab" type="button" data-screen="ledger">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>Ledger
+      </button>
+      <button class="tab tab-add" id="tab-add" type="button" aria-label="Add entry">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <button class="tab" type="button" data-screen="trips">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="11" rx="2"/><path d="M9 8V6.5A1.5 1.5 0 0 1 10.5 5h3A1.5 1.5 0 0 1 15 6.5V8"/></svg>Trips
+      </button>
+    </nav>
+
+    <!-- Add / edit entry -->
+    <div class="modal-wrap" id="modal" aria-hidden="true">
+      <form class="modal entry-modal" id="entry-form" role="dialog" aria-modal="true" aria-labelledby="entry-modal-title" novalidate>
+        <button type="button" class="close" id="close-modal" aria-label="Close">×</button>
+        <p class="eyebrow" id="entry-eyebrow">NEW TRANSACTION</p>
+        <h2 id="entry-modal-title">Add an entry</h2>
+        <fieldset class="segmented type-toggle">
+          <legend class="visually-hidden">Type</legend>
+          <label><input type="radio" name="type" value="expense" checked /><span>Expense</span></label>
+          <label><input type="radio" name="type" value="income" /><span>Income</span></label>
+        </fieldset>
+        <div class="amount-field">
+          <label class="amount-label" for="entry-amount">Amount</label>
+          <div class="amount-input"><span aria-hidden="true">$</span><input id="entry-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-describedby="amount-hint amount-error" /></div>
+          <small class="field-hint" id="amount-hint">You can type sums like 52.50 / 2 or 3 × 12.99</small>
+          <p class="field-error" id="amount-error"></p>
+        </div>
+        <label>Description<input name="description" type="text" placeholder="What was this for?" /></label>
+        <label>Category<select name="category" aria-describedby="category-error"></select><span class="field-error" id="category-error"></span></label>
+        <label class="trip-field" id="trip-field" hidden>Trip<select name="trip"><option value="">No trip</option></select></label>
+        <label>Date<input name="date" type="date" aria-describedby="date-error" /><span class="field-error" id="date-error"></span></label>
+        <p class="form-message" id="entry-message" role="status"></p>
+        <button class="save" type="submit">Save entry</button>
+        <button class="delete-entry" id="delete-entry" type="button" hidden>Delete entry</button>
+      </form>
+    </div>
+
+    <!-- New / edit trip -->
+    <div class="modal-wrap" id="trip-modal" aria-hidden="true">
+      <form class="modal" id="trip-form" role="dialog" aria-modal="true" aria-labelledby="trip-modal-title" novalidate>
+        <button type="button" class="close" id="close-trip" aria-label="Close">×</button>
+        <p class="eyebrow">TRAVEL</p>
+        <h2 id="trip-modal-title">New trip</h2>
+        <label>Trip name<input name="trip-name" type="text" maxlength="60" placeholder="e.g. Lisbon 2026" /></label>
+        <div class="trip-form-dates">
+          <label>Start<input name="trip-start" type="date" /></label>
+          <label>End<input name="trip-end" type="date" /></label>
+        </div>
+        <p class="form-message" id="trip-message" role="status"></p>
+        <button class="save" type="submit">Add trip</button>
+      </form>
+    </div>
+
+    <!-- Sign in / create account / new password -->
+    <div class="modal-wrap" id="auth-modal" aria-hidden="true">
+      <form class="modal" id="auth-form" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+        <button type="button" class="close" id="close-auth" aria-label="Close">×</button>
+        <p class="eyebrow">YOUR PRIVATE LEDGER</p>
+        <h2 id="auth-title">Sign in</h2>
+        <label id="email-field">Email<input required name="email" type="email" autocomplete="email" placeholder="you@example.com" /></label>
+        <label>Password<input name="password" type="password" minlength="8" autocomplete="current-password" placeholder="At least 8 characters" /></label>
+        <p class="form-message" id="auth-message" role="status"></p>
+        <button class="save" id="auth-submit" type="submit" name="action" value="sign-in">Sign in</button>
+        <button class="auth-secondary" id="auth-switch" type="button">Create an account</button>
+        <button class="auth-link" id="auth-reset" type="submit" name="action" value="reset-password">Forgot password?</button>
+      </form>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
     <script type="module" src="js/main.js"></script>
   </body>

@@ -8,13 +8,15 @@ import { openAuthModal } from './auth.js';
 
 const modal = $('#modal');
 const form = $('#entry-form');
+const amountInput = $('#entry-amount');
+const fieldErrors = { amount: '#amount-error', category: '#category-error', date: '#date-error' };
 
 // When editing an entry whose category was renamed or removed, keep that name selectable.
 function renderCategoryOptions(selected = '', keepMissing = false) {
   const select = form.elements.category;
   const exists = state.categories.some(category => category.name === selected);
   const missingOption = keepMissing && selected && !exists ? optionHtml(selected, `${selected} (removed)`) : '';
-  select.innerHTML = `<option value="" disabled selected>Choose category</option>${state.categories.map(category => optionHtml(category.name)).join('')}${missingOption}`;
+  select.innerHTML = `<option value="" disabled selected>Choose a category</option>${state.categories.map(category => optionHtml(category.name)).join('')}${missingOption}`;
   if (exists || missingOption) select.value = selected;
 }
 
@@ -29,10 +31,22 @@ function renderTripOptions(selected = '') {
   updateTripFieldVisibility();
 }
 
+function setFieldError(field, message = '') {
+  $(fieldErrors[field]).textContent = message;
+  form.elements[field].setAttribute('aria-invalid', String(Boolean(message)));
+}
+
+function clearMessages() {
+  Object.keys(fieldErrors).forEach(field => setFieldError(field));
+  $('#entry-message').textContent = '';
+}
+
 function setFormMode(editing) {
-  form.querySelector('h2').textContent = editing ? 'Edit entry' : 'Add an entry';
+  $('#entry-eyebrow').textContent = editing ? 'TRANSACTION' : 'NEW TRANSACTION';
+  $('#entry-modal-title').textContent = editing ? 'Edit entry' : 'Add an entry';
   form.querySelector('.save').textContent = editing ? 'Save changes' : 'Save entry';
   $('#delete-entry').hidden = !editing;
+  clearMessages();
 }
 
 export function openNewEntry(tripId = '') {
@@ -43,7 +57,7 @@ export function openNewEntry(tripId = '') {
   renderTripOptions(tripId);
   form.elements.date.value = todayKey();
   setFormMode(false);
-  openModal(modal);
+  openModal(modal, amountInput);
 }
 
 export function openEditEntry(id) {
@@ -51,26 +65,37 @@ export function openEditEntry(id) {
   if (!entry) return;
   state.editingEntry = entry;
   form.elements.type.value = entry.type;
-  form.elements.amount.value = entry.amount;
-  renderCategoryOptions(entry.category, true);
-  form.elements.date.value = entry.transaction_date;
+  amountInput.value = Number(entry.amount).toFixed(2);
   form.elements.description.value = entry.description || '';
+  renderCategoryOptions(entry.category, true);
   renderTripOptions(entry.trip_id || '');
+  form.elements.date.value = entry.transaction_date;
   setFormMode(true);
-  openModal(modal);
+  openModal(modal, amountInput);
+}
+
+// Returns the payload to save, or null after showing what needs fixing.
+function readForm() {
+  clearMessages();
+  const values = new FormData(form);
+  const type = values.get('type');
+  let amount = null;
+  try { amount = calculateAmount(values.get('amount')); } catch (error) { setFieldError('amount', error.message); }
+  if (!values.get('category')) setFieldError('category', 'Choose a category.');
+  if (!values.get('date')) setFieldError('date', 'Choose a date.');
+  const firstInvalid = form.querySelector('[aria-invalid="true"]');
+  if (firstInvalid) { firstInvalid.focus(); return null; }
+  const payload = { type, amount, category: values.get('category'), transaction_date: values.get('date'), description: values.get('description')?.trim() || null };
+  if (state.tripsAvailable) payload.trip_id = type === 'expense' ? (values.get('trip') || null) : null;
+  return payload;
 }
 
 async function submitEntry(event) {
   event.preventDefault();
-  const values = new FormData(form);
-  let amount;
-  try { amount = calculateAmount(values.get('amount')); } catch (error) { alert(error.message); return; }
-  const type = values.get('type');
-  const payload = { type, amount, category: values.get('category'), transaction_date: values.get('date'), description: values.get('description') || null };
-  if (state.tripsAvailable) payload.trip_id = type === 'expense' ? (values.get('trip') || null) : null;
+  const payload = readForm();
+  if (!payload) return;
   const { error } = await saveEntry(payload, state.editingEntry?.id);
-  if (error) { alert('Your entry could not be saved. Please try again.'); console.error(error); return; }
-  form.reset();
+  if (error) { $('#entry-message').textContent = 'Your entry could not be saved. Please try again.'; console.error(error); return; }
   closeModal(modal);
   await refresh(loadTransactions);
 }
@@ -78,7 +103,7 @@ async function submitEntry(event) {
 async function deleteEditingEntry() {
   if (!state.editingEntry || !confirm('Delete this entry permanently?')) return;
   const { error } = await deleteEntry(state.editingEntry.id);
-  if (error) { alert('Your entry could not be deleted. Please try again.'); console.error(error); return; }
+  if (error) { $('#entry-message').textContent = 'Your entry could not be deleted. Please try again.'; console.error(error); return; }
   state.editingEntry = null;
   closeModal(modal);
   await refresh(loadTransactions);
@@ -86,8 +111,9 @@ async function deleteEditingEntry() {
 
 export function initEntryForm() {
   setupModal(modal, $('#close-modal'));
-  $('#open-modal').onclick = () => openNewEntry();
+  $('#tab-add').onclick = () => openNewEntry();
   $$('#entry-form input[name="type"]').forEach(input => { input.onchange = updateTripFieldVisibility; });
+  Object.keys(fieldErrors).forEach(field => form.elements[field].addEventListener('input', () => setFieldError(field)));
   form.onsubmit = submitEntry;
   $('#delete-entry').onclick = deleteEditingEntry;
 }
