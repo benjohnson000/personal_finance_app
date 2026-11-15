@@ -378,6 +378,14 @@ body.dark-mode .hero-card .period-selector button[aria-pressed="true"] {
 .entry-title { font-size: 14px; font-weight: 600; }
 .entry-meta { color: var(--muted); font-size: 12px; }
 
+.trip-icon {
+  fill: currentColor;
+  height: 12px;
+  margin-right: 3px;
+  vertical-align: -1px;
+  width: 12px;
+}
+
 .entry-amount {
   font-size: 14px;
   font-weight: 700;

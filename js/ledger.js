@@ -55,9 +55,12 @@ function groupByDay(entries) {
   return groups;
 }
 
-function rowMeta(entry, upcoming) {
-  const trip = entry.trip_id && tripName(entry.trip_id);
-  return [entry.category, trip && `✈ ${trip}`, upcoming && dateText(entry.transaction_date)].filter(Boolean).join(' · ');
+function rowOptions(entry, upcoming) {
+  return {
+    meta: [entry.category, upcoming && dateText(entry.transaction_date)].filter(Boolean).join(' · '),
+    trip: (entry.trip_id && tripName(entry.trip_id)) || '',
+    upcoming
+  };
 }
 
 function renderTransactionList() {
@@ -68,7 +71,7 @@ function renderTransactionList() {
   const visibleEntries = filteredEntries.slice(0, state.ledgerVisibleCount);
   const emptyText = selectedCategory ? 'No transactions in this category yet.' : 'No entries yet. Add your first transaction to get started.';
   $('#transaction-list').innerHTML = visibleEntries.length
-    ? groupByDay(visibleEntries).map(group => `<section class="entry-group${group.upcoming ? ' is-upcoming' : ''}"><h3 class="entry-group-title">${group.label}${group.upcoming ? '<span> · not counted in totals yet</span>' : ''}</h3>${group.entries.map(entry => transactionRow(entry, { meta: rowMeta(entry, group.upcoming), upcoming: group.upcoming })).join('')}</section>`).join('')
+    ? groupByDay(visibleEntries).map(group => `<section class="entry-group${group.upcoming ? ' is-upcoming' : ''}"><h3 class="entry-group-title">${group.label}${group.upcoming ? '<span> · not counted in totals yet</span>' : ''}</h3>${group.entries.map(entry => transactionRow(entry, rowOptions(entry, group.upcoming))).join('')}</section>`).join('')
     : `<p class="empty-state">${emptyText}</p>`;
   const remaining = filteredEntries.length - visibleEntries.length;
   const loadMore = $('#load-more-transactions');
