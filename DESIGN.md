@@ -86,6 +86,7 @@ Rules:
 
 ## Layout and spacing
 
+- **Form fields on touch screens:** text inputs and selects are 16px (the last rule in `theme-overrides.css`). Anything smaller makes iOS zoom the page when a field is focused. Keep it that way for new fields.
 - **Page:** `.shell` is max 1180px wide and centred, with padding `28px 32px 60px` on desktop and `20px 16px 40px` on phones. When signed in on phones, the bottom padding grows to 120px so the floating tab bar never covers content.
 - **Spacing rhythm:** use multiples of 4px. The common steps are 4, 8, 12, 16, 18, 24, 32 and 48–64px. Use 17–18px for the gap between cards and about 25px for padding inside a card. Screens start 54px below the top bar on desktop and 32px on phones (the welcome page uses 72px / 40px).
 - **Grids:** two-column card grids (`.content-grid`) collapse to one column at 700px or less.

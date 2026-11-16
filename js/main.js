@@ -7,7 +7,6 @@ import { initTrips } from './trips.js';
 import { initCategories } from './categories.js';
 import { initEntryForm } from './entry-form.js';
 import { initAuth } from './auth.js';
-import { initSwipe } from './swipe.js';
 
 initPreferences();
 initNavigation();
@@ -16,5 +15,4 @@ initTrends();
 initTrips();
 initCategories();
 initEntryForm();
-initSwipe();
 initAuth();

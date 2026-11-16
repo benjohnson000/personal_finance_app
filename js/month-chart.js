@@ -34,7 +34,7 @@ export function renderMonthChart(chart, months, { series, showNet = false, parti
   if (Number.isInteger(active) && active < months.length) chart.querySelectorAll('.month-col')[active]?.classList.add('is-active');
 }
 
-// Hover, touch and arrow keys pick a month; onSelect(index) gets null when the pointer leaves.
+// Click, tap and arrow keys pick a month; onSelect(index) gets null when it is cleared.
 export function bindMonthChart(chart, onSelect) {
   const columns = () => chart.querySelectorAll('.month-col');
   const select = index => {
@@ -46,11 +46,13 @@ export function bindMonthChart(chart, onSelect) {
     else chart.dataset.index = clamped;
     onSelect(clamped);
   };
-  const fromEvent = event => { const column = event.target.closest('.month-col'); if (column) select(Number(column.dataset.index)); };
-  chart.addEventListener('pointermove', fromEvent);
-  chart.addEventListener('pointerdown', fromEvent);
-  chart.addEventListener('pointerleave', () => select(null));
-  chart.addEventListener('blur', () => select(null));
+  // Click or tap selects a month and it stays selected; clicking it again clears it.
+  chart.addEventListener('click', event => {
+    const column = event.target.closest('.month-col');
+    if (!column) return;
+    const index = Number(column.dataset.index);
+    select(chart.dataset.index === String(index) ? null : index);
+  });
   chart.addEventListener('keydown', event => {
     const last = columns().length - 1;
     const current = chart.dataset.index === undefined ? null : Number(chart.dataset.index);
