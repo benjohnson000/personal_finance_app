@@ -1,8 +1,8 @@
 // Trips screen: group expenses into a trip and see what it cost.
-import { $, currency, dateText, escapeHtml, percent, plural } from './utils.js';
+import { $, currency, dateText, escapeHtml, plural } from './utils.js';
 import { state } from './state.js';
 import { deleteTrip, loadTransactions, loadTrips, refresh, saveTrip } from './data.js';
-import { chartColour, sortedTotals } from './charts.js';
+import { categoryBarsHtml } from './charts.js';
 import { clickedEntryId, transactionRow } from './transaction-row.js';
 import { openEditEntry, openNewEntry } from './entry-form.js';
 import { closeModal, openModal, setupModal } from './modal.js';
@@ -37,10 +37,7 @@ function categoryBars(expenses, total) {
     byCategory[entry.category] = (byCategory[entry.category] || 0) + Number(entry.amount);
     return byCategory;
   }, {});
-  return sortedTotals(totals).map(([category, amount], index) => `<div class="bar-row">
-    <div class="bar-row-head"><span>${escapeHtml(category)}</span><b>${currency(amount)} <small>${percent(amount, total)}%</small></b></div>
-    <div class="bar-track"><i style="width:${(amount / total) * 100}%;background:${chartColour(index)}"></i></div>
-  </div>`).join('');
+  return categoryBarsHtml(totals);
 }
 
 function renderTripDetail() {

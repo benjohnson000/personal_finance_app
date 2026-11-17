@@ -81,6 +81,7 @@
             <div class="spending-content">
               <div class="donut" id="expense-donut"><span>Expenses<strong id="expense-donut-total">$0.00</strong></span></div>
               <div class="legend" id="expense-legend"><p class="empty-state">No expenses in this period.</p></div>
+              <div class="breakdown-bars" id="expense-bars" hidden></div>
             </div>
           </article>
           <article class="panel spending income-breakdown">
@@ -88,6 +89,7 @@
             <div class="spending-content">
               <div class="donut" id="income-donut"><span>Income<strong id="income-donut-total">$0.00</strong></span></div>
               <div class="legend" id="income-legend"><p class="empty-state">No income in this period.</p></div>
+              <div class="breakdown-bars" id="income-bars" hidden></div>
             </div>
           </article>
         </section>
@@ -180,6 +182,17 @@
               <label><input type="radio" name="theme" value="dark" /><span>Dark</span></label>
               <label><input type="radio" name="theme" value="system" /><span>System</span></label>
             </fieldset>
+            <div class="settings-divider"></div>
+            <div class="settings-heading">
+              <div>
+                <h2 id="chart-style-title">Breakdown charts</h2>
+                <p class="settings-note">How expense and income categories are shown on the Ledger.</p>
+              </div>
+              <select id="chart-style-select" aria-labelledby="chart-style-title">
+                <option value="pie">Pie charts</option>
+                <option value="bars">Bars</option>
+              </select>
+            </div>
             <div class="settings-divider"></div>
             <div class="settings-heading">
               <div>

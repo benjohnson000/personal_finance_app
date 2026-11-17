@@ -40,6 +40,28 @@ export function renderDonut(prefix, totals, emptyText) {
   legend.innerHTML = items.map(([category, amount], index) => `<p><i style="background:${chartColour(index)}"></i><span class="legend-name">${escapeHtml(category)}</span><b>${currency(amount)} <small>${percent(amount, total)}%</small></b></p>`).join('');
 }
 
+// Filled bars for a category breakdown, one row per category, in the chart palette.
+export function categoryBarsHtml(totals) {
+  const items = sortedTotals(totals);
+  const total = items.reduce((sum, [, amount]) => sum + amount, 0);
+  return items.map(([category, amount], index) => `<div class="bar-row">
+    <div class="bar-row-head"><span>${escapeHtml(category)}</span><b>${currency(amount)} <small>${percent(amount, total)}%</small></b></div>
+    <div class="bar-track"><i style="width:${(amount / total) * 100}%;background:${chartColour(index)}"></i></div>
+  </div>`).join('');
+}
+
+// Shows either the donut or the bars for a breakdown. Expects #<prefix>-bars next to the donut.
+export function renderBreakdown(prefix, totals, emptyText, style) {
+  const bars = $(`#${prefix}-bars`);
+  const showBars = style === 'bars';
+  $(`#${prefix}-donut`).hidden = showBars;
+  $(`#${prefix}-legend`).hidden = showBars;
+  bars.hidden = !showBars;
+  if (!showBars) { renderDonut(prefix, totals, emptyText); return; }
+  const hasData = Object.values(totals).some(amount => amount > 0);
+  bars.innerHTML = hasData ? categoryBarsHtml(totals) : `<p class="empty-state">${emptyText}</p>`;
+}
+
 // Charts draw into a 600×160 viewBox: x from 20 to 580, values between y=130 (low) and y=30 (high).
 const viewBox = { width: 600, height: 160, left: 20, plotWidth: 560 };
 

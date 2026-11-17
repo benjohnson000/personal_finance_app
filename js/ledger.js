@@ -1,7 +1,7 @@
 // The Ledger screen: net change hero, period breakdowns and the transaction list.
 import { $, $$, dateText, fillSelect, parseDateKey, signedCurrency, toDateKey, todayKey, uniqueSorted } from './utils.js';
 import { state, periodLabels, ledgerInitialCount, ledgerPageSize } from './state.js';
-import { attachChartReadout, breakdownTotals, chartScale, cumulativeSeries, renderDonut, seriesGeometry } from './charts.js';
+import { attachChartReadout, breakdownTotals, chartScale, cumulativeSeries, renderBreakdown, seriesGeometry } from './charts.js';
 import { clickedEntryId, transactionRow } from './transaction-row.js';
 import { openEditEntry, openNewEntry } from './entry-form.js';
 import { tripName } from './trips.js';
@@ -84,8 +84,8 @@ function renderTransactionList() {
 function renderBreakdowns() {
   const periodEntries = entriesInSelectedPeriod();
   const label = periodLabels[state.selectedPeriod].toUpperCase();
-  renderDonut('expense', breakdownTotals(periodEntries, 'expense'), 'No expenses in this period.');
-  renderDonut('income', breakdownTotals(periodEntries, 'income'), 'No income in this period.');
+  renderBreakdown('expense', breakdownTotals(periodEntries, 'expense'), 'No expenses in this period.', state.chartStyle);
+  renderBreakdown('income', breakdownTotals(periodEntries, 'income'), 'No income in this period.', state.chartStyle);
   $('#expense-period-label').textContent = label;
   $('#income-period-label').textContent = label;
   $('#cash-flow-period').textContent = label;

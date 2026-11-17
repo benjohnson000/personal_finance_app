@@ -6,6 +6,7 @@ import { renderAll } from './render.js';
 const keys = {
   theme: 'ledgerly-theme',
   legacyDarkMode: 'ledgerly-dark-mode',
+  chartStyle: 'ledgerly-chart-style',
   smoothIncomes: 'ledgerly-smooth-all-incomes',
   legacySmoothPaycheques: 'ledgerly-smooth-paycheques'
 };
@@ -37,7 +38,15 @@ function setSmoothAllIncomes(enabled) {
   remove(keys.legacySmoothPaycheques);
 }
 
+function setChartStyle(style) {
+  state.chartStyle = style === 'bars' ? 'bars' : 'pie';
+  $('#chart-style-select').value = state.chartStyle;
+  write(keys.chartStyle, state.chartStyle);
+}
+
 export function initPreferences() {
+  setChartStyle(read(keys.chartStyle));
+  $('#chart-style-select').onchange = event => { setChartStyle(event.target.value); renderAll(); };
   // Older versions stored only a dark-mode on/off flag.
   setTheme(read(keys.theme) || (read(keys.legacyDarkMode) === 'true' ? 'dark' : 'system'));
   systemDark.addEventListener('change', applyTheme);

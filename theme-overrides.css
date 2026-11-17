@@ -1088,3 +1088,7 @@ body.dark-mode .modal .amount-input input {
   }
   body .modal .amount-input input { font-size: 46px; }
 }
+
+/* Breakdown bars on the Ledger */
+.breakdown-bars { flex: 1; min-width: 0; width: 100%; }
+#chart-style-select { flex: none; }
