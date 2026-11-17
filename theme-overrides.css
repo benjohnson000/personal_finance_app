@@ -1,4 +1,4 @@
-/* Readable layer on top of styles.css and cloud.css. See DESIGN.md. */
+﻿/* Readable layer on top of styles.css and cloud.css. See DESIGN.md. */
 
 /* Tokens */
 :root {
@@ -1091,4 +1091,13 @@ body.dark-mode .modal .amount-input input {
 
 /* Breakdown bars on the Ledger */
 .breakdown-bars { flex: 1; min-width: 0; width: 100%; }
-#chart-style-select { flex: none; }
+#chart-style-select {
+  background: var(--field-bg);
+  border: 1px solid var(--field-border);
+  border-radius: 8px;
+  color: var(--ink);
+  flex: none;
+  font: inherit;
+  font-size: 12px;
+  padding: 7px 26px 7px 9px;
+}
