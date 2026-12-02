@@ -1101,3 +1101,76 @@ body.dark-mode .modal .amount-input input {
   font-size: 12px;
   padding: 7px 26px 7px 9px;
 }
+
+/* Category over time (Trends) */
+.trends-flow { margin-top: 17px; }
+.trends-flow .panel-heading { align-items: flex-end; gap: 16px; margin-bottom: 14px; }
+.flow-filter { flex: none; }
+.flow-filter select { max-width: 180px; }
+.flow-legend { flex-wrap: wrap; }
+
+.flow-chart {
+  border-radius: 8px;
+  cursor: crosshair;
+  margin-top: 10px;
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.flow-chart:focus-visible { outline-offset: 6px; }
+.flow-chart svg { display: block; height: 180px; overflow: visible; width: 100%; }
+
+.flow-zero {
+  opacity: 0.45;
+  stroke: var(--muted);
+  stroke-dasharray: 5 5;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.flow-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.flow-line.income { stroke: var(--green); }
+.flow-line.expense { stroke: var(--coral); }
+.flow-line.net { stroke: var(--ink); stroke-width: 3; }
+
+.flow-chart .chart-guide { background: var(--line); }
+.flow-chart .chart-dot { box-shadow: 0 0 0 3px var(--surface); height: 9px; width: 9px; }
+.flow-chart .chart-dot.income { background: var(--green); }
+.flow-chart .chart-dot.expense { background: var(--coral); }
+.flow-chart .chart-dot.net { background: var(--ink); }
+
+.flow-empty {
+  left: 0;
+  margin: 0;
+  position: absolute;
+  text-align: center;
+  top: 70px;
+  width: 100%;
+}
+
+.flow-labels {
+  color: var(--muted);
+  display: flex;
+  font-size: 11px;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.shell .flow-chart, .shell .flow-legend { transition: opacity 0.2s; }
+.shell[aria-busy="true"] .flow-chart, .shell[aria-busy="true"] .flow-legend { opacity: 0; }
+
+@media (max-width: 700px) {
+  .trends-flow .panel-heading { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .flow-filter, .flow-filter select { max-width: none; width: 100%; }
+  .flow-chart svg { height: 150px; }
+}

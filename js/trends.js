@@ -1,8 +1,10 @@
-// Trends screen: average saved per month, income vs spending by month, and what's changing by category.
+// Trends screen: average saved per month, income vs spending by month, what's changing by category
+// and one category over time (category-flow.js).
 import { $, $$, currency, escapeHtml, signedCurrency, storage } from './utils.js';
 import { state } from './state.js';
 import { categoryChanges, monthlyTotals, rangeLabels, savingsSummary, trendEntries, trendMonths } from './trends-data.js';
 import { bindMonthChart, monthName, renderMonthChart, sparkline } from './month-chart.js';
+import { initCategoryFlow, renderCategoryFlow } from './category-flow.js';
 import { openModal, setupModal } from './modal.js';
 import { isScreenVisible } from './navigation.js';
 import { onRender } from './render.js';
@@ -72,6 +74,7 @@ function renderTrends() {
   renderMonthChart($('#month-chart'), totals, { series: ['income', 'expense'], showNet: true, partialKey: months.current });
   showMonthReadout(null);
   renderChanges(categoryChanges(entries, months.complete), months.complete);
+  renderCategoryFlow();
   if (shownCategory && categoryModal.classList.contains('show')) renderCategorySheet();
 }
 
@@ -126,6 +129,7 @@ export function initTrends() {
     delete $('#month-chart').dataset.index;
     renderTrends();
   };
+  initCategoryFlow();
   bindMonthChart($('#month-chart'), showMonthReadout);
   bindMonthChart($('#category-month-chart'), showCategoryReadout);
   setupModal(categoryModal, $('#close-category-trend'), () => { shownCategory = null; });

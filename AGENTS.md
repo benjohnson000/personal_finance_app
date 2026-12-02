@@ -23,7 +23,7 @@ Then open http://localhost:5173. There are no automated tests or linters yet; se
 ## Architecture
 
 - `js/main.js` initialises every module. `initAuth()` runs last because it starts loading data.
-- **Screens today:** `welcome` (signed out), `ledger` (hero, breakdowns, transactions), `trends` (average saved, monthly bars, what's changing), `trips` and `settings` (account, theme, categories).
+- **Screens today:** `welcome` (signed out), `ledger` (hero, breakdowns, transactions), `trends` (average saved, monthly bars, what's changing, category over time), `trips` and `settings` (account, theme, categories).
 - **Trends rules:** averages use complete months only, starting from the first fully logged month (a first entry after the 3rd of a month skips that month). The current month is shown faded as "so far" but never averaged. "Exclude trips" removes trip expenses from the whole Trends page. Calculations live in `js/trends-data.js` with no DOM access; keep them that way so they stay easy to check.
 - **State:** `js/state.js` exports one mutable `state` object plus constants. Read and write `state.*` directly; don't keep copies of shared data in module-level variables.
 - **Rendering:** after changing state, call `renderAll()` from `js/render.js`. Each screen registers a renderer with `onRender()`, and renderers for hidden screens return early (`isScreenVisible()`). For a change that only affects one part of a screen, calling that part's render function directly is fine.
@@ -33,7 +33,7 @@ Then open http://localhost:5173. There are no automated tests or linters yet; se
 - **Screens:** switch with `showScreen('welcome' | 'ledger' | 'trends' | 'trips' | 'settings')` from `js/navigation.js`. `welcome` is the signed-out landing page. A new screen needs an entry in `screens` there, a `<section hidden>` in `index.html`, and a nav button with `data-screen="<name>"` (top nav, plus the phone tab bar if it's a main destination). The active button gets `aria-current="page"` automatically. Signed-in screens are listed in tab order in `screenOrder`; the slide direction follows it, so add a new main screen there too.
 - **Modals:** use `openModal(layer, focusTarget)`, `closeModal(layer)` and `setupModal(layer, closeButton, onClose)` from `js/modal.js`. They handle focus, Esc, backdrop clicks and making the page behind inert. A new modal needs `role="dialog"`, `aria-modal="true"` and `aria-labelledby` on its `.modal` element. On phones every modal becomes a bottom sheet automatically.
 - **Errors:** show form errors inline (`.field-error` under the field, `.form-message` for the whole form), never with `alert()`. `confirm()` is still used before destructive actions.
-- **Avoid circular imports.** Dependencies flow `main → feature modules → shared modules (data, render, navigation, modal, charts, transaction-row, utils, state)`. Feature modules may import from each other only one way: `ledger → trips → entry-form → auth`. Nothing later in that chain may import something earlier. `trends` imports no other feature module; it uses `trends-data` and `month-chart`.
+- **Avoid circular imports.** Dependencies flow `main → feature modules → shared modules (data, render, navigation, modal, charts, transaction-row, utils, state)`. Feature modules may import from each other only one way: `ledger → trips → entry-form → auth`. Nothing later in that chain may import something earlier. `trends` imports no other feature module apart from its own `category-flow` panel; they use `trends-data`, `month-chart` and `charts`.
 - Keep modules focused. If a file grows past roughly 150 lines or starts mixing concerns, split it.
 
 ## Coding conventions
@@ -41,7 +41,7 @@ Then open http://localhost:5173. There are no automated tests or linters yet; se
 - Plain modern JavaScript (ES2022) with named exports. Use `const` where possible, and give functions descriptive names, not abbreviations.
 - Use the shared helpers rather than rewriting them:
   - `js/utils.js`: `$`/`$$`, `currency`, `signedCurrency` (true minus sign), `entryAmount`, `dateText`, `plural`, `percent`, `escapeHtml`, `optionHtml`, `fillSelect`, `uniqueSorted`.
-  - `js/charts.js`: `renderDonut`, `breakdownTotals`, `sortedTotals`, `chartColour`, `chartScale`, `seriesGeometry`, `cumulativeSeries`, `attachChartReadout`.
+  - `js/charts.js`: `renderDonut`, `breakdownTotals`, `sortedTotals`, `chartColour`, `chartScale`, `seriesGeometry`, `cumulativeSeries`, `attachChartReadout` (one dot and a tooltip, or several dots via `dotYs` with values shown through `onChange`).
   - `js/transaction-row.js`: `transactionRow(entry, { meta, upcoming })` and `clickedEntryId(event)` for every transaction list.
   - `js/month-chart.js`: `renderMonthChart`, `bindMonthChart` and `sparkline` for anything shown month by month.
   - `storage` in `js/utils.js` for per-device settings (`get`, `set`, `remove`, never throws).

@@ -140,6 +140,21 @@
           <div class="panel-heading"><div><p class="eyebrow" id="category-changes-label">LAST MONTH VS USUAL</p><h2 id="category-changes-title">What's changing</h2></div></div>
           <div id="category-changes" class="change-list"></div>
         </section>
+
+        <section class="panel trends-flow" aria-labelledby="category-flow-title">
+          <div class="panel-heading">
+            <div><p class="eyebrow" id="category-flow-label">RUNNING TOTAL · LAST 12 MONTHS</p><h2 id="category-flow-title">Category over time</h2></div>
+            <label class="transaction-filter flow-filter" id="category-flow-field">Category<select id="category-flow-select"></select></label>
+          </div>
+          <div class="chart-legend flow-legend" aria-hidden="true"><span data-type="income"><i class="income"></i>In</span><span data-type="expense"><i class="expense"></i>Out</span><span data-type="net"><i class="net"></i>Net</span></div>
+          <p class="month-readout" id="category-flow-readout" aria-live="polite"></p>
+          <div class="flow-chart" id="category-flow-chart" tabindex="0" role="group" aria-label="Running income, spending and net for the chosen category. Use the left and right arrow keys to read values.">
+            <svg viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true"><line class="flow-zero"/><polyline class="flow-line income"/><polyline class="flow-line expense"/><polyline class="flow-line net"/></svg>
+            <div class="chart-readout" hidden><span class="chart-guide"></span><span class="chart-dot income"></span><span class="chart-dot expense"></span><span class="chart-dot net"></span></div>
+            <p class="empty-state flow-empty" id="category-flow-empty" hidden></p>
+            <div class="flow-labels" aria-hidden="true"><span id="category-flow-start"></span><span id="category-flow-end"></span></div>
+          </div>
+        </section>
       </section>
 
       <!-- Trips -->
