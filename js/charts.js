@@ -95,13 +95,15 @@ export function cumulativeSeries(dailyTotals, startDate, endDate, toKey) {
 
 // Hover, touch and arrow-key readout for a chart. getData() returns
 // { coordinates, label(index), value(index) } or null when there's nothing to read.
-export function attachChartReadout(chart, getData) {
+// For several lines, add dotYs(index): one y per .chart-dot, in order. A chart without a
+// .chart-tooltip can show the values elsewhere through onChange(index), which gets null on hide.
+export function attachChartReadout(chart, getData, { onChange } = {}) {
   const svg = chart.querySelector('svg');
   const readout = chart.querySelector('.chart-readout');
   const tooltip = readout.querySelector('.chart-tooltip');
   let index = null;
 
-  const hide = () => { readout.hidden = true; index = null; };
+  const hide = () => { readout.hidden = true; index = null; onChange?.(null); };
   const show = nextIndex => {
     const data = getData();
     if (!data || !data.coordinates.length) { hide(); return; }
@@ -110,15 +112,21 @@ export function attachChartReadout(chart, getData) {
     const chartBox = chart.getBoundingClientRect();
     const svgBox = svg.getBoundingClientRect();
     const left = svgBox.left - chartBox.left + (point.x / viewBox.width) * svgBox.width;
-    const top = svgBox.top - chartBox.top + (point.y / viewBox.height) * svgBox.height;
+    const toTop = y => svgBox.top - chartBox.top + (y / viewBox.height) * svgBox.height;
+    const dotYs = data.dotYs ? data.dotYs(index) : [point.y];
     readout.hidden = false;
     readout.style.setProperty('--x', `${left}px`);
-    readout.style.setProperty('--y', `${top}px`);
     readout.style.setProperty('--plot-top', `${svgBox.top - chartBox.top}px`);
     readout.style.setProperty('--plot-height', `${svgBox.height}px`);
-    tooltip.classList.toggle('flip', left > chartBox.width / 2);
-    readout.querySelector('.chart-tooltip-label').textContent = data.label(index);
-    readout.querySelector('.chart-tooltip-value').textContent = data.value(index);
+    readout.querySelectorAll('.chart-dot').forEach((dot, position) => {
+      if (dotYs[position] !== undefined) dot.style.setProperty('--y', `${toTop(dotYs[position])}px`);
+    });
+    if (tooltip) {
+      tooltip.classList.toggle('flip', left > chartBox.width / 2);
+      readout.querySelector('.chart-tooltip-label').textContent = data.label(index);
+      readout.querySelector('.chart-tooltip-value').textContent = data.value(index);
+    }
+    onChange?.(index);
   };
   const indexAt = clientX => {
     const data = getData();

@@ -1,6 +1,6 @@
 // Calculations for the Trends screen. Averages always use complete months only;
 // the current month is shown as "so far" but never averaged.
-import { toMonthKey, todayKey } from './utils.js';
+import { parseDateKey, toDateKey, toMonthKey, todayKey } from './utils.js';
 import { state } from './state.js';
 
 const rangeMonthCounts = { '6M': 6, '12M': 12 };
@@ -90,4 +90,40 @@ export function categoryChanges(entries, completeKeys) {
     const change = usual ? ((last - usual) / usual) * 100 : null;
     return { category, series, last, usual, change, difference: usual === null ? 0 : last - usual };
   }).sort((left, right) => Math.abs(right.difference) - Math.abs(left.difference) || right.last - left.last);
+}
+
+const cents = value => Math.round(value * 100) / 100;
+
+// Running income, spending and net for one category, one value per day from startKey to endKey.
+export function categoryFlow(entries, category, startKey, endKey) {
+  const byDay = {};
+  const totals = { income: 0, expense: 0 };
+  entries.forEach(entry => {
+    const key = entry.transaction_date;
+    if (entry.category !== category || key < startKey || key > endKey) return;
+    byDay[key] ||= { income: 0, expense: 0 };
+    byDay[key][entry.type] += Number(entry.amount);
+    totals[entry.type] += Number(entry.amount);
+  });
+  const flow = { days: [], income: [], expense: [], net: [], totals: { income: cents(totals.income), expense: cents(totals.expense), net: cents(totals.income - totals.expense) } };
+  const running = { income: 0, expense: 0 };
+  for (const day = parseDateKey(startKey); toDateKey(day) <= endKey; day.setDate(day.getDate() + 1)) {
+    const key = toDateKey(day);
+    running.income += byDay[key]?.income ?? 0;
+    running.expense += byDay[key]?.expense ?? 0;
+    flow.days.push(key);
+    flow.income.push(cents(running.income));
+    flow.expense.push(cents(running.expense));
+    flow.net.push(cents(running.income - running.expense));
+  }
+  return flow;
+}
+
+// The category with the most money through it (in and out) since startKey: the default choice.
+export function busiestCategory(entries, startKey) {
+  const totals = {};
+  entries.forEach(entry => {
+    if (entry.transaction_date >= startKey) totals[entry.category] = (totals[entry.category] || 0) + Number(entry.amount);
+  });
+  return Object.entries(totals).sort(([, left], [, right]) => right - left)[0]?.[0] ?? null;
 }
