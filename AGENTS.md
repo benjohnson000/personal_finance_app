@@ -23,7 +23,7 @@ Then open http://localhost:5173. There are no automated tests or linters yet; se
 ## Architecture
 
 - `js/main.js` initialises every module. `initAuth()` runs last because it starts loading data.
-- **Screens today:** `welcome` (signed out), `ledger` (hero, breakdowns, transactions), `trends` (average saved, monthly bars, what's changing, category over time), `trips` and `settings` (account, theme, categories).
+- **Screens today:** `welcome` (signed out), `ledger` (hero, breakdowns, transactions), `trends` (average saved, monthly bars, what's changing, category over time), `trips` and `settings` (account and latest version, theme, categories).
 - **Trends rules:** averages use complete months only, starting from the first fully logged month (a first entry after the 3rd of a month skips that month). The current month is shown faded as "so far" but never averaged. "Exclude trips" removes trip expenses from the whole Trends page. Calculations live in `js/trends-data.js` with no DOM access; keep them that way so they stay easy to check.
 - **State:** `js/state.js` exports one mutable `state` object plus constants. Read and write `state.*` directly; don't keep copies of shared data in module-level variables.
 - **Rendering:** after changing state, call `renderAll()` from `js/render.js`. Each screen registers a renderer with `onRender()`, and renderers for hidden screens return early (`isScreenVisible()`). For a change that only affects one part of a screen, calling that part's render function directly is fine.

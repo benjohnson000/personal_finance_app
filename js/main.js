@@ -5,6 +5,7 @@ import { initLedger } from './ledger.js';
 import { initTrends } from './trends.js';
 import { initTrips } from './trips.js';
 import { initCategories } from './categories.js';
+import { initAppVersion } from './app-version.js';
 import { initEntryForm } from './entry-form.js';
 import { initAuth } from './auth.js';
 
@@ -14,5 +15,6 @@ initLedger();
 initTrends();
 initTrips();
 initCategories();
+initAppVersion();
 initEntryForm();
 initAuth();

@@ -46,10 +46,12 @@ A personal income and expense tracker. It's a static site (plain HTML, CSS and J
 | `navigation.js` | Switching between the welcome, Ledger, Trends, Trips and Settings screens, with slide-in and loading states |
 | `ledger.js` | Net change hero and chart, period breakdowns, date-grouped transaction list |
 | `trends.js` | Trends screen: average saved, monthly bars, what's changing, category sheet |
-| `trends-data.js` | Trends calculations: month ranges, monthly totals, savings and category changes |
+| `category-flow.js` | Trends: one category's running income, spending and net over time |
+| `trends-data.js` | Trends calculations: month ranges, monthly totals, savings, category changes and category over time |
 | `month-chart.js` | Monthly bar chart (click to select a month), its readout, and sparklines |
 | `trips.js` | Trips list, detail with category bars, and the new/edit trip modal |
 | `categories.js` | Tap-to-edit category list on the Settings screen |
+| `app-version.js` | Latest commit id and date on `main` (from GitHub), shown in Settings |
 | `preferences.js` | Theme (light, dark or system) and income smoothing, stored per device |
 | `entry-form.js` | Add/edit transaction modal |
 | `calculator.js` | Amount field arithmetic |
