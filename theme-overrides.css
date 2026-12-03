@@ -1180,3 +1180,12 @@ body.dark-mode .modal .amount-input input {
 .app-version a { color: var(--green); font-weight: 700; text-decoration: none; }
 .app-version a:hover { text-decoration: underline; }
 .app-version code { font: inherit; }
+
+/* Spread over a date range (entry form) */
+.spread-field { margin: 16px 0 4px; }
+.spread-toggle { justify-content: space-between; min-height: 40px; }
+.modal .spread-toggle input { border: 0; height: 1px; margin: 0; padding: 0; width: 1px; }
+.spread-toggle:has(input:focus-visible) i { outline: 2px solid var(--green); outline-offset: 2px; }
+.spread-field .trip-form-dates label { margin: 8px 0 0; }
+.spread-field .field-hint { line-height: 1.45; margin-top: 8px; }
+#spread-dates:not([hidden]) + .field-hint { margin-top: 10px; }

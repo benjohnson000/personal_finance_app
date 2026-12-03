@@ -37,6 +37,18 @@ create table if not exists public.trips (
 alter table public.transactions
   add column if not exists trip_id uuid references public.trips(id) on delete set null;
 
+-- Spread: count one payment evenly across a range of days (a ski pass over the season).
+-- Both dates are set, or neither.
+alter table public.transactions
+  add column if not exists spread_start date,
+  add column if not exists spread_end date;
+
+alter table public.transactions drop constraint if exists transactions_spread_check;
+alter table public.transactions add constraint transactions_spread_check check (
+  (spread_start is null and spread_end is null)
+  or (spread_start is not null and spread_end is not null and spread_end >= spread_start)
+);
+
 -- Indexes ------------------------------------------------------------------
 
 create index if not exists transactions_user_date_idx

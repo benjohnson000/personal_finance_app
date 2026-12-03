@@ -55,6 +55,8 @@ export async function loadTransactions(load = state.sessionLoad) {
   if (error) { console.error(error); return; }
   if (isStale(load)) return;
   state.entries = data;
+  // Rows include every column, so a missing spread_start means the schema update hasn't been run.
+  if (data.length) state.spreadAvailable = 'spread_start' in data[0];
   state.ledgerVisibleCount = ledgerInitialCount;
 }
 

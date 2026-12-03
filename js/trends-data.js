@@ -1,7 +1,8 @@
 // Calculations for the Trends screen. Averages always use complete months only;
 // the current month is shown as "so far" but never averaged.
-import { parseDateKey, toDateKey, toMonthKey, todayKey } from './utils.js';
+import { parseDateKey, toDateKey, toMonthKey } from './utils.js';
 import { state } from './state.js';
+import { countedEntries } from './spread.js';
 
 const rangeMonthCounts = { '6M': 6, '12M': 12 };
 export const rangeLabels = { '6M': 'last 6 months', '12M': 'last 12 months', YTD: 'year to date', ALL: 'all time' };
@@ -18,10 +19,10 @@ function monthKeysBetween(startKey, endKey) {
   return keys;
 }
 
-// Entries the Trends screen counts: nothing future-dated, and no trip expenses when excluded.
+// Entries the Trends screen counts: spread entries as daily shares, nothing future-dated,
+// and no trip expenses when excluded.
 export function trendEntries() {
-  const today = todayKey();
-  return state.entries.filter(entry => entry.transaction_date <= today && !(state.trendsExcludeTrips && entry.type === 'expense' && entry.trip_id));
+  return countedEntries().filter(entry => !(state.trendsExcludeTrips && entry.type === 'expense' && entry.trip_id));
 }
 
 // The first month that counts: the month of your first entry, unless that entry came after

@@ -1,4 +1,5 @@
 import { entryAmount, escapeHtml } from './utils.js';
+import { isSpread, spreadLabel } from './spread.js';
 
 // An inline plane icon in the text colour. The ✈ character isn't used because
 // iPhones draw it as a colour emoji.
@@ -6,12 +7,13 @@ const tripIcon = '<svg class="trip-icon" viewBox="0 0 24 24" aria-hidden="true">
 
 // One clickable transaction row, shared by the ledger and the trip detail view.
 // `meta` is plain text shown under the description, e.g. "Food · Nov 12, 2026";
-// `trip` adds the trip's name with a plane icon.
+// `trip` adds the trip's name with a plane icon. Spread entries also show their range.
 export function transactionRow(entry, { meta = entry.category, trip = '', upcoming = false } = {}) {
   const description = escapeHtml(entry.description || entry.category);
+  const spreadPart = isSpread(entry) ? ` · Spread ${escapeHtml(spreadLabel(entry))}` : '';
   const tripPart = trip ? ` · <span class="entry-trip">${tripIcon}<span class="visually-hidden">Trip: </span>${escapeHtml(trip)}</span>` : '';
   return `<button type="button" class="entry-row${upcoming ? ' is-upcoming' : ''}" data-id="${entry.id}">
-    <span class="entry-main"><span class="entry-title">${description}</span><span class="entry-meta">${escapeHtml(meta)}${tripPart}</span></span>
+    <span class="entry-main"><span class="entry-title">${description}</span><span class="entry-meta">${escapeHtml(meta)}${spreadPart}${tripPart}</span></span>
     <span class="entry-amount ${entry.type}">${entryAmount(entry)}</span>
   </button>`;
 }

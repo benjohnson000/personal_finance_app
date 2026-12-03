@@ -278,6 +278,16 @@
         <label>Category<select name="category" aria-describedby="category-error"></select><span class="field-error" id="category-error"></span></label>
         <label class="trip-field" id="trip-field" hidden>Trip<select name="trip"><option value="">No trip</option></select></label>
         <label>Date<input name="date" type="date" aria-describedby="date-error" /><span class="field-error" id="date-error"></span></label>
+        <div class="spread-field" id="spread-field">
+          <label class="theme-toggle spread-toggle"><span>Spread over a date range</span><input name="spread" type="checkbox" role="switch" aria-describedby="spread-hint" /><i></i></label>
+          <div id="spread-dates" hidden>
+            <div class="trip-form-dates">
+              <label>From<input name="spread-start" type="date" aria-describedby="spread-start-error" /><span class="field-error" id="spread-start-error"></span></label>
+              <label>To<input name="spread-end" type="date" aria-describedby="spread-end-error" /><span class="field-error" id="spread-end-error"></span></label>
+            </div>
+          </div>
+          <small class="field-hint" id="spread-hint"></small>
+        </div>
         <p class="form-message" id="entry-message" role="status"></p>
         <button class="save" type="submit">Save entry</button>
         <button class="delete-entry" id="delete-entry" type="button" hidden>Delete entry</button>

@@ -5,6 +5,7 @@ import { calculateAmount } from './calculator.js';
 import { deleteEntry, loadTransactions, refresh, saveEntry } from './data.js';
 import { closeModal, openModal, setupModal } from './modal.js';
 import { openAuthModal } from './auth.js';
+import { clearSpreadErrors, fillSpreadField, initSpreadField, readSpreadField } from './spread-field.js';
 
 const modal = $('#modal');
 const form = $('#entry-form');
@@ -38,6 +39,7 @@ function setFieldError(field, message = '') {
 
 function clearMessages() {
   Object.keys(fieldErrors).forEach(field => setFieldError(field));
+  clearSpreadErrors();
   $('#entry-message').textContent = '';
 }
 
@@ -56,6 +58,7 @@ export function openNewEntry(tripId = '') {
   renderCategoryOptions();
   renderTripOptions(tripId);
   form.elements.date.value = todayKey();
+  fillSpreadField();
   setFormMode(false);
   openModal(modal, amountInput);
 }
@@ -70,6 +73,7 @@ export function openEditEntry(id) {
   renderCategoryOptions(entry.category, true);
   renderTripOptions(entry.trip_id || '');
   form.elements.date.value = entry.transaction_date;
+  fillSpreadField(entry);
   setFormMode(true);
   openModal(modal, amountInput);
 }
@@ -83,11 +87,12 @@ function readForm() {
   try { amount = calculateAmount(values.get('amount')); } catch (error) { setFieldError('amount', error.message); }
   if (!values.get('category')) setFieldError('category', 'Choose a category.');
   if (!values.get('date')) setFieldError('date', 'Choose a date.');
+  const spread = state.spreadAvailable ? readSpreadField() : {};
   const firstInvalid = form.querySelector('[aria-invalid="true"]');
   if (firstInvalid) { firstInvalid.focus(); return null; }
   const payload = { type, amount, category: values.get('category'), transaction_date: values.get('date'), description: values.get('description')?.trim() || null };
   if (state.tripsAvailable) payload.trip_id = type === 'expense' ? (values.get('trip') || null) : null;
-  return payload;
+  return { ...payload, ...spread };
 }
 
 async function submitEntry(event) {
@@ -95,7 +100,15 @@ async function submitEntry(event) {
   const payload = readForm();
   if (!payload) return;
   const { error } = await saveEntry(payload, state.editingEntry?.id);
-  if (error) { $('#entry-message').textContent = 'Your entry could not be saved. Please try again.'; console.error(error); return; }
+  if (error) {
+    // The spread columns are missing until the schema update has been run.
+    const needsSchema = payload.spread_start && /spread_/.test(error.message || '');
+    $('#entry-message').textContent = needsSchema
+      ? 'Spreading needs a quick database update. Run supabase_schema.sql in the Supabase SQL editor, then try again.'
+      : 'Your entry could not be saved. Please try again.';
+    console.error(error);
+    return;
+  }
   closeModal(modal);
   await refresh(loadTransactions);
 }
@@ -114,6 +127,7 @@ export function initEntryForm() {
   $('#tab-add').onclick = () => openNewEntry();
   $$('#entry-form input[name="type"]').forEach(input => { input.onchange = updateTripFieldVisibility; });
   Object.keys(fieldErrors).forEach(field => form.elements[field].addEventListener('input', () => setFieldError(field)));
+  initSpreadField();
   form.onsubmit = submitEntry;
   $('#delete-entry').onclick = deleteEditingEntry;
 }

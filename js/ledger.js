@@ -3,6 +3,7 @@ import { $, $$, dateText, fillSelect, parseDateKey, signedCurrency, toDateKey, t
 import { state, periodLabels, ledgerInitialCount, ledgerPageSize } from './state.js';
 import { attachChartReadout, breakdownTotals, chartScale, cumulativeSeries, renderBreakdown, seriesGeometry } from './charts.js';
 import { clickedEntryId, transactionRow } from './transaction-row.js';
+import { countedEntries } from './spread.js';
 import { openEditEntry, openNewEntry } from './entry-form.js';
 import { tripName } from './trips.js';
 import { isScreenVisible } from './navigation.js';
@@ -25,8 +26,7 @@ function selectedPeriodStart() {
 
 function entriesInSelectedPeriod() {
   const startDate = selectedPeriodStart();
-  const endDate = todayKey();
-  return state.entries.filter(entry => entry.transaction_date <= endDate && (!startDate || entry.transaction_date >= startDate));
+  return countedEntries().filter(entry => !startDate || entry.transaction_date >= startDate);
 }
 
 // ---- Transaction list ----------------------------------------------------
@@ -93,13 +93,14 @@ function renderBreakdowns() {
 
 // ---- Net change chart ----------------------------------------------------
 
-// Net change per day. With smoothing on, each income is spread over its date and the 13 days before.
+// Net change per day. With smoothing on, each income is spread over its date and the 13 days before
+// (except incomes that already have their own spread range).
 function dailyNetTotals(chartEntries, startDate) {
   const totals = {};
   const add = (key, amount) => { if (!startDate || key >= startDate) totals[key] = (totals[key] || 0) + amount; };
   chartEntries.forEach(entry => {
     const amount = entry.type === 'income' ? Number(entry.amount) : -Number(entry.amount);
-    if (!state.smoothAllIncomes || entry.type !== 'income') { add(entry.transaction_date, amount); return; }
+    if (!state.smoothAllIncomes || entry.type !== 'income' || entry.isSpreadShare) { add(entry.transaction_date, amount); return; }
     const day = parseDateKey(entry.transaction_date);
     for (let offset = 0; offset < incomeSmoothingDays; offset += 1) {
       add(toDateKey(day), amount / incomeSmoothingDays);
@@ -125,7 +126,7 @@ function cashFlowStartDate(chartEntries) {
 function renderCashFlowChart() {
   const end = parseDateKey(todayKey());
   const endDate = toDateKey(end);
-  const chartEntries = state.entries.filter(entry => entry.transaction_date <= endDate);
+  const chartEntries = countedEntries();
   const startDate = cashFlowStartDate(chartEntries);
   const dailyTotals = dailyNetTotals(chartEntries, startDate);
   const line = $('#cash-flow-line');

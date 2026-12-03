@@ -8,6 +8,7 @@ A personal income and expense tracker. It's a static site (plain HTML, CSS and J
 - **Ledger:** your net change over 1D, 7D, 30D, YTD, 1Y or all time, with a chart you can hover, touch or arrow through for exact values. Expense and income breakdowns for the same period, and a transaction list grouped by day, with upcoming entries kept separate.
 - **Trends:** your average saved per month and savings rate over 6M, 12M, YTD or all time; income vs spending bars for each month; and which spending categories changed most last month, each with a sparkline and a tap-through monthly chart. An "Exclude trips" switch keeps one-off travel from skewing the picture.
 - **Quick entry:** a large amount field that accepts sums such as `52.50 / 2` or `3 × 12.99`, with inline validation.
+- **Spread entries:** count one payment evenly across a date range, like a ski pass over the season. The ledger still lists it on the day you paid; charts, breakdowns and Trends count a share each day.
 - **Trips:** group expenses into a trip to see its total cost and a breakdown by category.
 - **Settings:** your account and sign-out, a Light / Dark / System theme, optional income smoothing on the chart, and private categories you can rename or remove.
 - Works on phones, with a bottom tab bar and bottom-sheet forms, and with the keyboard throughout.
@@ -54,6 +55,8 @@ A personal income and expense tracker. It's a static site (plain HTML, CSS and J
 | `app-version.js` | Latest commit id and date on `main` (from GitHub), shown in Settings |
 | `preferences.js` | Theme (light, dark or system) and income smoothing, stored per device |
 | `entry-form.js` | Add/edit transaction modal |
+| `spread-field.js` | The entry form's "Spread over a date range" switch and dates |
+| `spread.js` | Splits spread entries into daily shares; `countedEntries()` is what charts and totals count |
 | `calculator.js` | Amount field arithmetic |
 | `charts.js` | Donut, line chart and chart readout helpers |
 | `transaction-row.js` | Shared transaction row markup |
