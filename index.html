@@ -78,6 +78,7 @@
         <section class="content-grid breakdown-grid">
           <article class="panel spending expense-breakdown">
             <div class="panel-heading"><div><p class="eyebrow" id="expense-period-label">LAST 30 DAYS</p><h2>Expense breakdown</h2></div></div>
+            <div class="needs-wants" id="ledger-needs-wants" hidden></div>
             <div class="spending-content">
               <div class="donut" id="expense-donut"><span>Expenses<strong id="expense-donut-total">$0.00</strong></span></div>
               <div class="legend" id="expense-legend"><p class="empty-state">No expenses in this period.</p></div>
@@ -134,6 +135,11 @@
           </div>
           <p class="month-readout" id="month-readout" aria-live="polite"></p>
           <div class="month-chart" id="month-chart" tabindex="0" role="group" aria-label="Income and spending by month. Use the left and right arrow keys to read each month."></div>
+        </section>
+
+        <section class="panel trends-needs-wants" id="trends-needs-wants" aria-labelledby="needs-wants-title" hidden>
+          <div class="panel-heading"><div><p class="eyebrow" id="needs-wants-label">AVERAGE MONTH</p><h2 id="needs-wants-title">Needs and wants</h2></div></div>
+          <div class="needs-wants" id="needs-wants-split"></div>
         </section>
 
         <section class="panel trends-categories" aria-labelledby="category-changes-title">
@@ -223,7 +229,8 @@
           <section class="panel settings-categories" aria-labelledby="categories-title">
             <p class="eyebrow">CATEGORIES</p>
             <h2 id="categories-title">Transaction categories</h2>
-            <p class="settings-note">Private to your account. Renaming or removing a category doesn't change older transactions.</p>
+            <p class="settings-note">Private to your account. Mark each one as a need or a want to see your spending split on the Ledger and in Trends. Renaming or removing a category doesn't change older transactions.</p>
+            <p class="form-message" id="needs-wants-unavailable" hidden>Needs and wants need a quick database update. Run <code>supabase_schema.sql</code> in the Supabase SQL editor, then reload.</p>
             <ul id="category-list" class="category-list"></ul>
             <form id="category-form" class="inline-form">
               <label for="new-category">Add a category</label>

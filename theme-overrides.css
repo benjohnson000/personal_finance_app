@@ -1189,3 +1189,61 @@ body.dark-mode .modal .amount-input input {
 .spread-field .trip-form-dates label { margin: 8px 0 0; }
 .spread-field .field-hint { line-height: 1.45; margin-top: 8px; }
 #spread-dates:not([hidden]) + .field-hint { margin-top: 10px; }
+
+/* Needs and wants (Ledger expense breakdown, Trends, Settings) */
+.needs-wants { margin: 14px 0 24px; }
+.trends-needs-wants { margin-top: 17px; }
+.trends-needs-wants .needs-wants { margin: 14px 0 0; }
+
+.split-track {
+  background: var(--surface-muted);
+  border-radius: 100px;
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  overflow: hidden;
+}
+
+.split-track i { display: block; height: 100%; min-width: 3px; }
+
+.split-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin-top: 12px;
+}
+
+.split-legend p {
+  align-items: center;
+  display: flex;
+  font-size: 13px;
+  gap: 7px;
+  margin: 0;
+}
+
+.split-legend span { color: var(--muted); font-weight: 600; }
+.split-legend b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.split-legend b small { color: var(--muted); font-size: 12px; font-weight: 600; margin-left: 2px; }
+.split-legend i, .kind-tag::before { border-radius: 50%; display: block; flex: none; height: 8px; width: 8px; }
+
+.split-track .need, .split-legend .need, .kind-tag.need::before { background: #4b9b68; }
+.split-track .want, .split-legend .want, .kind-tag.want::before { background: #f2b05d; }
+.split-track .unset, .split-legend .unset { background: #c4cdc6; }
+body.dark-mode .split-track .unset, body.dark-mode .split-legend .unset { background: #56665c; }
+
+.category-label { align-items: center; display: flex; gap: 10px; min-width: 0; }
+.category-label > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.kind-tag {
+  align-items: center;
+  color: var(--muted);
+  display: inline-flex;
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 5px;
+}
+
+.kind-tag::before { content: ''; }
+.kind-choice { flex: 1 1 100%; order: 1; }
+.kind-choice span { min-height: 34px; }

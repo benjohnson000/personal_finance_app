@@ -49,6 +49,13 @@ alter table public.transactions add constraint transactions_spread_check check (
   or (spread_start is not null and spread_end is not null and spread_end >= spread_start)
 );
 
+-- Needs and wants: mark a category as a need or a want (null means not set).
+alter table public.categories
+  add column if not exists kind text;
+
+alter table public.categories drop constraint if exists categories_kind_check;
+alter table public.categories add constraint categories_kind_check check (kind is null or kind in ('need', 'want'));
+
 -- Indexes ------------------------------------------------------------------
 
 create index if not exists transactions_user_date_idx
