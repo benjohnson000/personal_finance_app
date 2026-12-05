@@ -4,6 +4,7 @@ import { state, periodLabels, ledgerInitialCount, ledgerPageSize } from './state
 import { attachChartReadout, breakdownTotals, chartScale, cumulativeSeries, renderBreakdown, seriesGeometry } from './charts.js';
 import { clickedEntryId, transactionRow } from './transaction-row.js';
 import { countedEntries } from './spread.js';
+import { hasMarkedCategories, needsWantsHtml, needsWantsTotals } from './needs-wants.js';
 import { openEditEntry, openNewEntry } from './entry-form.js';
 import { tripName } from './trips.js';
 import { isScreenVisible } from './navigation.js';
@@ -86,6 +87,9 @@ function renderBreakdowns() {
   const label = periodLabels[state.selectedPeriod].toUpperCase();
   renderBreakdown('expense', breakdownTotals(periodEntries, 'expense'), 'No expenses in this period.', state.chartStyle);
   renderBreakdown('income', breakdownTotals(periodEntries, 'income'), 'No income in this period.', state.chartStyle);
+  const split = $('#ledger-needs-wants');
+  split.innerHTML = hasMarkedCategories() ? needsWantsHtml(needsWantsTotals(periodEntries)) : '';
+  split.hidden = !split.innerHTML;
   $('#expense-period-label').textContent = label;
   $('#income-period-label').textContent = label;
   $('#cash-flow-period').textContent = label;

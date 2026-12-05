@@ -3,6 +3,7 @@
 import { parseDateKey, toDateKey, toMonthKey } from './utils.js';
 import { state } from './state.js';
 import { countedEntries } from './spread.js';
+import { needsWantsTotals } from './needs-wants.js';
 
 const rangeMonthCounts = { '6M': 6, '12M': 12 };
 export const rangeLabels = { '6M': 'last 6 months', '12M': 'last 12 months', YTD: 'year to date', ALL: 'all time' };
@@ -91,6 +92,14 @@ export function categoryChanges(entries, completeKeys) {
     const change = usual ? ((last - usual) / usual) * 100 : null;
     return { category, series, last, usual, change, difference: usual === null ? 0 : last - usual };
   }).sort((left, right) => Math.abs(right.difference) - Math.abs(left.difference) || right.last - left.last);
+}
+
+// Average spending per complete month on needs, wants and unmarked categories, or null with no complete months.
+export function averageNeedsWants(entries, completeKeys) {
+  if (!completeKeys.length) return null;
+  const keys = new Set(completeKeys);
+  const totals = needsWantsTotals(entries.filter(entry => keys.has(entry.transaction_date.slice(0, 7))));
+  return Object.fromEntries(Object.entries(totals).map(([kind, amount]) => [kind, amount / completeKeys.length]));
 }
 
 const cents = value => Math.round(value * 100) / 100;

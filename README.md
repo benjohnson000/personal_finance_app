@@ -9,6 +9,7 @@ A personal income and expense tracker. It's a static site (plain HTML, CSS and J
 - **Trends:** your average saved per month and savings rate over 6M, 12M, YTD or all time; income vs spending bars for each month; and which spending categories changed most last month, each with a sparkline and a tap-through monthly chart. An "Exclude trips" switch keeps one-off travel from skewing the picture.
 - **Quick entry:** a large amount field that accepts sums such as `52.50 / 2` or `3 × 12.99`, with inline validation.
 - **Spread entries:** count one payment evenly across a date range, like a ski pass over the season. The ledger still lists it on the day you paid; charts, breakdowns and Trends count a share each day.
+- **Needs and wants:** mark each category as a need or a want in Settings to see your spending split in the Ledger's expense breakdown and as an average month in Trends.
 - **Trips:** group expenses into a trip to see its total cost and a breakdown by category.
 - **Settings:** your account and sign-out, a Light / Dark / System theme, optional income smoothing on the chart, and private categories you can rename or remove.
 - Works on phones, with a bottom tab bar and bottom-sheet forms, and with the keyboard throughout.
@@ -48,7 +49,7 @@ A personal income and expense tracker. It's a static site (plain HTML, CSS and J
 | `ledger.js` | Net change hero and chart, period breakdowns, date-grouped transaction list |
 | `trends.js` | Trends screen: average saved, monthly bars, what's changing, category sheet |
 | `category-flow.js` | Trends: one category's running income, spending and net over time |
-| `trends-data.js` | Trends calculations: month ranges, monthly totals, savings, category changes and category over time |
+| `trends-data.js` | Trends calculations: month ranges, monthly totals, savings, needs and wants, category changes and category over time |
 | `month-chart.js` | Monthly bar chart (click to select a month), its readout, and sparklines |
 | `trips.js` | Trips list, detail with category bars, and the new/edit trip modal |
 | `categories.js` | Tap-to-edit category list on the Settings screen |
@@ -56,6 +57,7 @@ A personal income and expense tracker. It's a static site (plain HTML, CSS and J
 | `preferences.js` | Theme (light, dark or system) and income smoothing, stored per device |
 | `entry-form.js` | Add/edit transaction modal |
 | `spread-field.js` | The entry form's "Spread over a date range" switch and dates |
+| `needs-wants.js` | Splits spending by each category's need or want mark, and draws the split bar |
 | `spread.js` | Splits spread entries into daily shares; `countedEntries()` is what charts and totals count |
 | `calculator.js` | Amount field arithmetic |
 | `charts.js` | Donut, line chart and chart readout helpers |

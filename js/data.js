@@ -20,6 +20,8 @@ export async function loadCategories(load = state.sessionLoad) {
   }
   if (isStale(load)) return;
   state.categories = data || [];
+  // Rows include every column, so a missing kind means the schema update hasn't been run.
+  if (data.length) state.needsWantsAvailable = 'kind' in data[0];
 }
 
 export async function loadTrips(load = state.sessionLoad) {
@@ -72,7 +74,8 @@ export const saveEntry = (payload, id) => id
 export const deleteEntry = id => supabaseClient.from('transactions').delete().eq('id', id);
 
 export const addCategory = name => supabaseClient.from('categories').insert({ user_id: userId(), name });
-export const renameCategory = (id, name) => supabaseClient.from('categories').update({ name }).eq('id', id);
+// changes: { name } and, once the schema has it, { kind: 'need' | 'want' | null }.
+export const updateCategory = (id, changes) => supabaseClient.from('categories').update(changes).eq('id', id);
 export const deleteCategory = id => supabaseClient.from('categories').delete().eq('id', id);
 
 export const saveTrip = (payload, id) => (id

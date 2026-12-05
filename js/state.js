@@ -16,6 +16,8 @@ export const state = {
   tripsAvailable: true,
   // False until supabase_schema.sql adds the spread_start and spread_end columns.
   spreadAvailable: true,
+  // False until supabase_schema.sql adds the categories.kind column (need or want).
+  needsWantsAvailable: true,
   selectedTripId: null,
   editingEntry: null,
   passwordRecovery: false,

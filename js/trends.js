@@ -2,7 +2,8 @@
 // and one category over time (category-flow.js).
 import { $, $$, currency, escapeHtml, signedCurrency, storage } from './utils.js';
 import { state } from './state.js';
-import { categoryChanges, monthlyTotals, rangeLabels, savingsSummary, trendEntries, trendMonths } from './trends-data.js';
+import { averageNeedsWants, categoryChanges, monthlyTotals, rangeLabels, savingsSummary, trendEntries, trendMonths } from './trends-data.js';
+import { hasMarkedCategories, needsWantsHtml } from './needs-wants.js';
 import { bindMonthChart, monthName, renderMonthChart, sparkline } from './month-chart.js';
 import { initCategoryFlow, renderCategoryFlow } from './category-flow.js';
 import { openModal, setupModal } from './modal.js';
@@ -64,6 +65,16 @@ function renderChanges(rows, completeKeys) {
   </button>`).join('');
 }
 
+function renderNeedsWants(entries, completeKeys) {
+  const panel = $('#trends-needs-wants');
+  panel.hidden = !hasMarkedCategories();
+  if (panel.hidden) return;
+  $('#needs-wants-label').textContent = `AVERAGE MONTH · ${rangeLabels[state.trendsRange].toUpperCase()}`;
+  const averages = averageNeedsWants(entries, completeKeys);
+  const html = averages && needsWantsHtml(averages, { suffix: ' / month' });
+  $('#needs-wants-split').innerHTML = html || `<p class="empty-state">${averages ? 'No spending in these months yet.' : 'Averages start once you have a full month of entries.'}</p>`;
+}
+
 function renderTrends() {
   const entries = trendEntries();
   const months = trendMonths(state.trendsRange, entries);
@@ -73,6 +84,7 @@ function renderTrends() {
   renderHero(savingsSummary(totals.slice(0, -1)));
   renderMonthChart($('#month-chart'), totals, { series: ['income', 'expense'], showNet: true, partialKey: months.current });
   showMonthReadout(null);
+  renderNeedsWants(entries, months.complete);
   renderChanges(categoryChanges(entries, months.complete), months.complete);
   renderCategoryFlow();
   if (shownCategory && categoryModal.classList.contains('show')) renderCategorySheet();
