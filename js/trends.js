@@ -72,7 +72,7 @@ function renderNeedsWants(entries, completeKeys) {
   $('#needs-wants-label').textContent = `AVERAGE MONTH · ${rangeLabels[state.trendsRange].toUpperCase()}`;
   const averages = averageNeedsWants(entries, completeKeys);
   const html = averages && needsWantsHtml(averages, { suffix: ' / month' });
-  $('#needs-wants-split').innerHTML = html || `<p class="empty-state">${averages ? 'No spending in these months yet.' : 'Averages start once you have a full month of entries.'}</p>`;
+  $('#needs-wants-split').innerHTML = html || `<p class="empty-state">${averages ? 'No spending in need or want categories in these months yet.' : 'Averages start once you have a full month of entries.'}</p>`;
 }
 
 function renderTrends() {

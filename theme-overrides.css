@@ -1228,8 +1228,6 @@ body.dark-mode .modal .amount-input input {
 
 .split-track .need, .split-legend .need, .kind-tag.need::before { background: #4b9b68; }
 .split-track .want, .split-legend .want, .kind-tag.want::before { background: #f2b05d; }
-.split-track .unset, .split-legend .unset { background: #c4cdc6; }
-body.dark-mode .split-track .unset, body.dark-mode .split-legend .unset { background: #56665c; }
 
 .category-label { align-items: center; display: flex; gap: 10px; min-width: 0; }
 .category-label > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

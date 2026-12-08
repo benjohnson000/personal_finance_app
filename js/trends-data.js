@@ -94,7 +94,7 @@ export function categoryChanges(entries, completeKeys) {
   }).sort((left, right) => Math.abs(right.difference) - Math.abs(left.difference) || right.last - left.last);
 }
 
-// Average spending per complete month on needs, wants and unmarked categories, or null with no complete months.
+// Average spending per complete month on needs and wants (unmarked categories left out), or null with no complete months.
 export function averageNeedsWants(entries, completeKeys) {
   if (!completeKeys.length) return null;
   const keys = new Set(completeKeys);
