@@ -505,6 +505,7 @@ body.dark-mode .modal .amount-input input {
   font: 600 46px/1.15 'Fraunces', serif;
   letter-spacing: -1px;
   margin: 0;
+  min-width: 0;
   padding: 0;
   text-align: center;
   width: 100%;
@@ -554,7 +555,7 @@ body.dark-mode .modal .amount-input input {
   min-width: 0;
 }
 
-@media (max-width: 420px) {
+@media (max-width: 340px) {
   .trip-form-dates { grid-template-columns: 1fr; gap: 0; }
 }
 
@@ -1086,7 +1087,8 @@ body.dark-mode .modal .amount-input input {
   body textarea {
     font-size: 16px;
   }
-  body .modal .amount-input input { font-size: 46px; }
+  /* The id outranks the rule above, so the amount stays the hero on phones. */
+  body .modal #entry-amount { font-size: 46px; }
 }
 
 /* Breakdown bars on the Ledger */
@@ -1284,7 +1286,6 @@ body.dark-mode .modal .amount-input input {
 }
 
 .transaction-date-range input[aria-invalid="true"] { border-color: var(--coral); }
-body.dark-mode .transaction-date-range input { color-scheme: dark; }
 .transaction-date-range .field-error { grid-column: 1 / -1; text-align: right; }
 
 .transaction-summary {
@@ -1301,4 +1302,69 @@ body.dark-mode .transaction-date-range input { color-scheme: dark; }
   .transaction-filter select { box-sizing: border-box; width: 100%; }
   .transaction-date-range { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; }
   .transaction-date-range .field-error { text-align: left; }
+}
+
+/* Entry form and other modal fields */
+/* Native controls (calendar icons, select menus) follow the theme. */
+body.dark-mode { color-scheme: dark; }
+
+.modal {
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+
+.form-row {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 13px 0;
+}
+
+.form-row label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  margin: 0;
+  min-width: 0;
+}
+
+/* iOS gives date fields a minimum width of their own and centres the value. */
+.modal input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 46px;
+  min-width: 0;
+  text-align: left;
+}
+
+.modal input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+
+/* Selects match the text fields, with a drawn chevron, instead of each browser's own look. */
+body .modal select,
+body.dark-mode .modal select {
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--field-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23718078' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center / 12px 8px;
+  border-color: var(--field-border);
+  height: 46px;
+  overflow: hidden;
+  padding-right: 34px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.dark-mode .modal select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23a8b8ad' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+
+/* Dark text on the brighter dark-mode green; white on it is too faint to read. */
+body.dark-mode .save { color: #0a100c; }
+
+@media (max-width: 700px) {
+  /* dvh follows Safari's toolbar, so the Save button is never hidden behind it. */
+  .modal { max-height: 92vh; max-height: 92dvh; }
+  .modal h2 { margin-bottom: 16px; }
+  .modal .amount-field { margin: 14px 0 4px; }
+}
+
+@media (max-width: 340px) {
+  .form-row { grid-template-columns: 1fr; gap: 13px; }
 }

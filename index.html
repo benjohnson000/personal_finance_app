@@ -313,9 +313,11 @@
           <p class="field-error" id="amount-error"></p>
         </div>
         <label>Description<input name="description" type="text" placeholder="What was this for?" /></label>
-        <label>Category<select name="category" aria-describedby="category-error"></select><span class="field-error" id="category-error"></span></label>
+        <div class="form-row">
+          <label>Category<select name="category" aria-describedby="category-error"></select><span class="field-error" id="category-error"></span></label>
+          <label>Date<input name="date" type="date" aria-describedby="date-error" /><span class="field-error" id="date-error"></span></label>
+        </div>
         <label class="trip-field" id="trip-field" hidden>Trip<select name="trip"><option value="">No trip</option></select></label>
-        <label>Date<input name="date" type="date" aria-describedby="date-error" /><span class="field-error" id="date-error"></span></label>
         <div class="spread-field" id="spread-field">
           <label class="theme-toggle spread-toggle"><span>Spread over a date range</span><input name="spread" type="checkbox" role="switch" aria-describedby="spread-hint" /><i></i></label>
           <div id="spread-dates" hidden>
