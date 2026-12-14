@@ -1,4 +1,4 @@
-// Trips screen: group expenses into a trip and see what it cost.
+// Trips screen: group expenses into a trip and see what it cost. The total over time is trip-summary.js.
 import { $, currency, dateText, escapeHtml, plural } from './utils.js';
 import { state } from './state.js';
 import { deleteTrip, loadTransactions, loadTrips, refresh, saveTrip } from './data.js';
@@ -6,6 +6,7 @@ import { categoryBarsHtml } from './charts.js';
 import { clickedEntryId, transactionRow } from './transaction-row.js';
 import { openEditEntry, openNewEntry } from './entry-form.js';
 import { closeModal, openModal, setupModal } from './modal.js';
+import { initTripSummary, renderTripSummary } from './trip-summary.js';
 import { isScreenVisible } from './navigation.js';
 import { onRender } from './render.js';
 
@@ -59,6 +60,7 @@ function renderTrips() {
   $('#trips-unavailable').hidden = state.tripsAvailable;
   $('#new-trip').hidden = !state.tripsAvailable;
   if (!selectedTrip()) state.selectedTripId = state.trips[0]?.id || null;
+  renderTripSummary();
   renderTripList();
   renderTripDetail();
 }
@@ -101,6 +103,7 @@ async function submitTrip(event) {
 }
 
 export function initTrips() {
+  initTripSummary();
   setupModal(tripModal, $('#close-trip'));
   tripForm.onsubmit = submitTrip;
   $('#new-trip').onclick = () => openTripModal();

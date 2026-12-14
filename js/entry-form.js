@@ -17,7 +17,7 @@ function renderCategoryOptions(selected = '', keepMissing = false) {
   const select = form.elements.category;
   const exists = state.categories.some(category => category.name === selected);
   const missingOption = keepMissing && selected && !exists ? optionHtml(selected, `${selected} (removed)`) : '';
-  select.innerHTML = `<option value="" disabled selected>Choose a category</option>${state.categories.map(category => optionHtml(category.name)).join('')}${missingOption}`;
+  select.innerHTML = `<option value="" disabled selected>Choose one</option>${state.categories.map(category => optionHtml(category.name)).join('')}${missingOption}`;
   if (exists || missingOption) select.value = selected;
 }
 

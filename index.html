@@ -98,8 +98,24 @@
         <section class="panel transactions">
           <div class="panel-heading">
             <div><p class="eyebrow">RECENT ACTIVITY</p><h2>Transactions</h2></div>
-            <label class="transaction-filter">Category<select id="transaction-category-filter"></select></label>
+            <div class="transaction-filters">
+              <label class="transaction-filter">Category<select id="transaction-category-filter"></select></label>
+              <label class="transaction-filter">Date<select id="transaction-date-filter">
+                <option value="">All dates</option>
+                <option value="this-month">This month</option>
+                <option value="last-month">Last month</option>
+                <option value="this-year">This year</option>
+                <option value="last-year">Last year</option>
+                <option value="custom">Custom range</option>
+              </select></label>
+            </div>
           </div>
+          <div class="transaction-date-range" id="transaction-date-range" hidden>
+            <label class="transaction-filter">From<input id="transaction-date-from" type="date"></label>
+            <label class="transaction-filter">To<input id="transaction-date-to" type="date" aria-describedby="transaction-date-error"></label>
+            <p class="field-error" id="transaction-date-error" aria-live="polite"></p>
+          </div>
+          <p class="transaction-summary" id="transaction-summary" aria-live="polite" hidden></p>
           <div id="transaction-list" class="entry-list"></div>
           <button class="secondary-button load-more" id="load-more-transactions" type="button" hidden>Show 100 more</button>
         </section>
@@ -169,6 +185,21 @@
           <div><p class="eyebrow">TRAVEL</p><h1>Trips</h1><p>Group expenses into a trip to see what it cost in total.</p></div>
           <button class="add-button" id="new-trip" type="button"><span aria-hidden="true">＋</span> New trip</button>
         </div>
+        <section class="cash-flow-card hero-card trips-hero" id="trips-hero" aria-labelledby="trips-hero-label" hidden>
+          <div class="hero-top">
+            <div>
+              <p class="eyebrow" id="trips-hero-label">TOTAL TRIP COST · <span id="trips-range-label">LAST 12 MONTHS</span></p>
+              <p class="hero-figure" id="trips-range-total">—</p>
+              <p class="hero-note" id="trips-range-note"></p>
+            </div>
+            <div class="period-selector" id="trips-range" role="group" aria-label="Trip cost range">
+              <button type="button" data-range="6M" aria-pressed="false">6M</button>
+              <button type="button" data-range="12M" aria-pressed="true">12M</button>
+              <button type="button" data-range="YTD" aria-pressed="false">YTD</button>
+              <button type="button" data-range="ALL" aria-pressed="false">All</button>
+            </div>
+          </div>
+        </section>
         <p class="form-message trips-unavailable" id="trips-unavailable" hidden>Trips need a quick database update. Run <code>supabase_schema.sql</code> in the Supabase SQL editor, then reload.</p>
         <div class="trips-layout">
           <section class="panel trips-panel">
@@ -282,9 +313,11 @@
           <p class="field-error" id="amount-error"></p>
         </div>
         <label>Description<input name="description" type="text" placeholder="What was this for?" /></label>
-        <label>Category<select name="category" aria-describedby="category-error"></select><span class="field-error" id="category-error"></span></label>
+        <div class="form-row">
+          <label>Category<select name="category" aria-describedby="category-error"></select><span class="field-error" id="category-error"></span></label>
+          <label>Date<input name="date" type="date" aria-describedby="date-error" /><span class="field-error" id="date-error"></span></label>
+        </div>
         <label class="trip-field" id="trip-field" hidden>Trip<select name="trip"><option value="">No trip</option></select></label>
-        <label>Date<input name="date" type="date" aria-describedby="date-error" /><span class="field-error" id="date-error"></span></label>
         <div class="spread-field" id="spread-field">
           <label class="theme-toggle spread-toggle"><span>Spread over a date range</span><input name="spread" type="checkbox" role="switch" aria-describedby="spread-hint" /><i></i></label>
           <div id="spread-dates" hidden>

@@ -1,12 +1,11 @@
-// The Ledger screen: net change hero, period breakdowns and the transaction list.
-import { $, $$, dateText, fillSelect, parseDateKey, signedCurrency, toDateKey, todayKey, uniqueSorted } from './utils.js';
-import { state, periodLabels, ledgerInitialCount, ledgerPageSize } from './state.js';
+// The Ledger screen: net change hero, period breakdowns and the transaction list (transaction-list.js).
+import { $, $$, dateText, parseDateKey, signedCurrency, toDateKey, todayKey } from './utils.js';
+import { state, periodLabels } from './state.js';
 import { attachChartReadout, breakdownTotals, chartScale, cumulativeSeries, renderBreakdown, seriesGeometry } from './charts.js';
-import { clickedEntryId, transactionRow } from './transaction-row.js';
 import { countedEntries } from './spread.js';
 import { hasMarkedCategories, needsWantsHtml, needsWantsTotals } from './needs-wants.js';
-import { openEditEntry, openNewEntry } from './entry-form.js';
-import { tripName } from './trips.js';
+import { openNewEntry } from './entry-form.js';
+import { initTransactionList, renderTransactionList } from './transaction-list.js';
 import { isScreenVisible } from './navigation.js';
 import { onRender } from './render.js';
 
@@ -28,56 +27,6 @@ function selectedPeriodStart() {
 function entriesInSelectedPeriod() {
   const startDate = selectedPeriodStart();
   return countedEntries().filter(entry => !startDate || entry.transaction_date >= startDate);
-}
-
-// ---- Transaction list ----------------------------------------------------
-
-function groupLabel(key, today, yesterday) {
-  if (key > today) return 'Upcoming';
-  if (key === today) return 'Today';
-  if (key === yesterday) return 'Yesterday';
-  const sameYear = key.slice(0, 4) === today.slice(0, 4);
-  return parseDateKey(key).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric', year: sameYear ? undefined : 'numeric' });
-}
-
-function groupByDay(entries) {
-  const today = todayKey();
-  const yesterdayDate = parseDateKey(today);
-  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-  const yesterday = toDateKey(yesterdayDate);
-  const groups = [];
-  entries.forEach(entry => {
-    const label = groupLabel(entry.transaction_date, today, yesterday);
-    if (groups.at(-1)?.label !== label) groups.push({ label, upcoming: label === 'Upcoming', entries: [] });
-    groups.at(-1).entries.push(entry);
-  });
-  // Show the soonest upcoming entry first.
-  groups.filter(group => group.upcoming).forEach(group => group.entries.reverse());
-  return groups;
-}
-
-function rowOptions(entry, upcoming) {
-  return {
-    meta: [entry.category, upcoming && dateText(entry.transaction_date)].filter(Boolean).join(' · '),
-    trip: (entry.trip_id && tripName(entry.trip_id)) || '',
-    upcoming
-  };
-}
-
-function renderTransactionList() {
-  const filter = $('#transaction-category-filter');
-  fillSelect(filter, '<option value="">All categories</option>', uniqueSorted([...state.categories.map(category => category.name), ...state.entries.map(entry => entry.category)]));
-  const selectedCategory = filter.value;
-  const filteredEntries = selectedCategory ? state.entries.filter(entry => entry.category === selectedCategory) : state.entries;
-  const visibleEntries = filteredEntries.slice(0, state.ledgerVisibleCount);
-  const emptyText = selectedCategory ? 'No transactions in this category yet.' : 'No entries yet. Add your first transaction to get started.';
-  $('#transaction-list').innerHTML = visibleEntries.length
-    ? groupByDay(visibleEntries).map(group => `<section class="entry-group${group.upcoming ? ' is-upcoming' : ''}"><h3 class="entry-group-title">${group.label}${group.upcoming ? '<span> · not counted in totals yet</span>' : ''}</h3>${group.entries.map(entry => transactionRow(entry, rowOptions(entry, group.upcoming))).join('')}</section>`).join('')
-    : `<p class="empty-state">${emptyText}</p>`;
-  const remaining = filteredEntries.length - visibleEntries.length;
-  const loadMore = $('#load-more-transactions');
-  loadMore.hidden = remaining <= 0;
-  loadMore.textContent = `Show ${Math.min(remaining, ledgerPageSize)} more`;
 }
 
 // ---- Breakdowns ----------------------------------------------------------
@@ -176,15 +125,7 @@ function renderLedger() {
 export function initLedger() {
   chartReadout = attachChartReadout($('#cash-flow-chart'), () => cashFlowData);
   $('#open-modal').onclick = () => openNewEntry();
-  $('#transaction-list').onclick = event => { const id = clickedEntryId(event); if (id) openEditEntry(id); };
-  $('#transaction-category-filter').onchange = () => {
-    state.ledgerVisibleCount = ledgerInitialCount;
-    renderTransactionList();
-  };
-  $('#load-more-transactions').onclick = () => {
-    state.ledgerVisibleCount += ledgerPageSize;
-    renderTransactionList();
-  };
+  initTransactionList();
   $('#ledger-period').onclick = event => {
     const button = event.target.closest('button[data-period]');
     if (!button) return;
