@@ -26,6 +26,7 @@ export const state = {
   smoothAllIncomes: false,
   chartStyle: 'pie',
   trendsRange: '12M',
+  tripsRange: '12M',
   trendsExcludeTrips: false,
   trendsFlowCategory: null
 };

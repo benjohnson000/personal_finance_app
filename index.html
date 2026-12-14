@@ -185,6 +185,21 @@
           <div><p class="eyebrow">TRAVEL</p><h1>Trips</h1><p>Group expenses into a trip to see what it cost in total.</p></div>
           <button class="add-button" id="new-trip" type="button"><span aria-hidden="true">＋</span> New trip</button>
         </div>
+        <section class="cash-flow-card hero-card trips-hero" id="trips-hero" aria-labelledby="trips-hero-label" hidden>
+          <div class="hero-top">
+            <div>
+              <p class="eyebrow" id="trips-hero-label">TOTAL TRIP COST · <span id="trips-range-label">LAST 12 MONTHS</span></p>
+              <p class="hero-figure" id="trips-range-total">—</p>
+              <p class="hero-note" id="trips-range-note"></p>
+            </div>
+            <div class="period-selector" id="trips-range" role="group" aria-label="Trip cost range">
+              <button type="button" data-range="6M" aria-pressed="false">6M</button>
+              <button type="button" data-range="12M" aria-pressed="true">12M</button>
+              <button type="button" data-range="YTD" aria-pressed="false">YTD</button>
+              <button type="button" data-range="ALL" aria-pressed="false">All</button>
+            </div>
+          </div>
+        </section>
         <p class="form-message trips-unavailable" id="trips-unavailable" hidden>Trips need a quick database update. Run <code>supabase_schema.sql</code> in the Supabase SQL editor, then reload.</p>
         <div class="trips-layout">
           <section class="panel trips-panel">

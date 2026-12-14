@@ -92,7 +92,7 @@ Rules:
 - **Grids:** two-column card grids (`.content-grid`) collapse to one column at 700px or less.
 - **Breakpoints:** `700px` (phones) and `420px` (small phones). Design for 375px wide first and make sure nothing scrolls sideways, apart from intentionally scrollable tables.
 - **Alignment:** amounts are right-aligned. Labels and descriptions are left-aligned. Lists use two-line rows rather than tables with column headers.
-- **Screen layouts:** Ledger stacks the hero card, a two-column breakdown grid and the transactions panel. Trends stacks the average-saved hero, the monthly bars panel, needs and wants (once a category is marked), the change list and the category over time chart, with "Exclude trips" in the page heading. Trips is a list beside a detail panel (1 : 2). Settings is a two-column grid with Account and Theme on the left and Categories on the right. All collapse to one column on phones.
+- **Screen layouts:** Ledger stacks the hero card, a two-column breakdown grid and the transactions panel. Trends stacks the average-saved hero, the monthly bars panel, needs and wants (once a category is marked), the change list and the category over time chart, with "Exclude trips" in the page heading. Trips starts with a "Total trip cost" hero (the Trends hero's look and 6M / 12M / YTD / All pills; trip expenses by the day they were paid, up to today, with their share of all spending), hidden until there's a trip, then a list beside a detail panel (1 : 2). Settings is a two-column grid with Account and Theme on the left and Categories on the right. All collapse to one column on phones.
 
 ## Surfaces and shape
 
