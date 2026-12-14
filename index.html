@@ -98,8 +98,24 @@
         <section class="panel transactions">
           <div class="panel-heading">
             <div><p class="eyebrow">RECENT ACTIVITY</p><h2>Transactions</h2></div>
-            <label class="transaction-filter">Category<select id="transaction-category-filter"></select></label>
+            <div class="transaction-filters">
+              <label class="transaction-filter">Category<select id="transaction-category-filter"></select></label>
+              <label class="transaction-filter">Date<select id="transaction-date-filter">
+                <option value="">All dates</option>
+                <option value="this-month">This month</option>
+                <option value="last-month">Last month</option>
+                <option value="this-year">This year</option>
+                <option value="last-year">Last year</option>
+                <option value="custom">Custom range</option>
+              </select></label>
+            </div>
           </div>
+          <div class="transaction-date-range" id="transaction-date-range" hidden>
+            <label class="transaction-filter">From<input id="transaction-date-from" type="date"></label>
+            <label class="transaction-filter">To<input id="transaction-date-to" type="date" aria-describedby="transaction-date-error"></label>
+            <p class="field-error" id="transaction-date-error" aria-live="polite"></p>
+          </div>
+          <p class="transaction-summary" id="transaction-summary" aria-live="polite" hidden></p>
           <div id="transaction-list" class="entry-list"></div>
           <button class="secondary-button load-more" id="load-more-transactions" type="button" hidden>Show 100 more</button>
         </section>

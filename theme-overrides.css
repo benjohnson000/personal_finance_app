@@ -1245,3 +1245,60 @@ body.dark-mode .modal .amount-input input {
 .kind-tag::before { content: ''; }
 .kind-choice { flex: 1 1 100%; order: 1; }
 .kind-choice span { min-height: 34px; }
+
+/* Transaction filters (Ledger) */
+.transactions .panel-heading { gap: 16px; }
+
+.transaction-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.transaction-date-range {
+  display: grid;
+  gap: 0 10px;
+  grid-template-columns: repeat(2, minmax(0, 160px));
+  justify-content: end;
+  margin-top: 12px;
+}
+
+.transaction-date-range input {
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--field-bg);
+  border: 1px solid var(--field-border);
+  border-radius: 8px;
+  box-sizing: border-box;
+  color: var(--ink);
+  display: block;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 5px;
+  min-height: 34px;
+  min-width: 0;
+  padding: 6px 9px;
+  width: 100%;
+}
+
+.transaction-date-range input[aria-invalid="true"] { border-color: var(--coral); }
+body.dark-mode .transaction-date-range input { color-scheme: dark; }
+.transaction-date-range .field-error { grid-column: 1 / -1; text-align: right; }
+
+.transaction-summary {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  margin: 14px 0 0;
+}
+
+
+@media (max-width: 700px) {
+  .transactions .panel-heading { align-items: stretch; flex-direction: column; gap: 12px; }
+  .transaction-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .transaction-filter select { box-sizing: border-box; width: 100%; }
+  .transaction-date-range { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; }
+  .transaction-date-range .field-error { text-align: left; }
+}

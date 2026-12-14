@@ -88,5 +88,4 @@ Trips like "Lisbon 2026" mean spending in another currency.
 ### Housekeeping
 
 - Remove the unused older CSS rules listed under "Known gaps" in [DESIGN.md](DESIGN.md).
-- Split `js/ledger.js`, which is past the size limit in AGENTS.md. Moving the net change chart into its own module would do it.
 - Keep using branches for experiments, rather than committing and reverting on `main`.
