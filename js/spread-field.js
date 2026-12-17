@@ -1,5 +1,5 @@
 // The "Spread over a date range" part of the entry form.
-import { $, currency, plural } from './utils.js';
+import { $, currency, plural, parseDateKey, toDateKey } from './utils.js';
 import { state } from './state.js';
 import { calculateAmount } from './calculator.js';
 import { daysBetween, isSpread } from './spread.js';
@@ -36,6 +36,21 @@ function showSpreadDates() {
   updateSpreadHint();
 }
 
+// Spreads the entry over its date and the 13 days before it, e.g. a paycheque covering two weeks.
+function spreadOverTwoWeeks() {
+  const end = form.elements.date.value;
+  toggle().checked = true;
+  clearSpreadErrors();
+  if (end) {
+    const start = parseDateKey(end);
+    start.setDate(start.getDate() - 13);
+    form.elements['spread-start'].value = toDateKey(start);
+    form.elements['spread-end'].value = end;
+  }
+  showSpreadDates();
+  if (!end) setSpreadError('spread-end', 'Choose the entry\'s date first.');
+}
+
 // Fills the field for a new entry (no entry) or the one being edited.
 export function fillSpreadField(entry = null) {
   $('#spread-field').hidden = !state.spreadAvailable;
@@ -60,6 +75,7 @@ export function readSpreadField() {
 
 export function initSpreadField() {
   toggle().onchange = showSpreadDates;
+  $('#spread-two-weeks').onclick = spreadOverTwoWeeks;
   Object.keys(errors).forEach(field => ['input', 'change'].forEach(type => form.elements[field].addEventListener(type, () => { setSpreadError(field); updateSpreadHint(); })));
   form.elements.amount.addEventListener('input', updateSpreadHint);
 }

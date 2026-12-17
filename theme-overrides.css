@@ -1368,3 +1368,6 @@ body.dark-mode .save { color: #0a100c; }
 @media (max-width: 340px) {
   .form-row { grid-template-columns: 1fr; gap: 13px; }
 }
+
+/* Spread over the last 14 days (entry form) */
+.spread-field .spread-two-weeks { margin-left: -8px; }
