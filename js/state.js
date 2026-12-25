@@ -23,7 +23,6 @@ export const state = {
   passwordRecovery: false,
   selectedPeriod: '30D',
   ledgerVisibleCount: ledgerInitialCount,
-  smoothAllIncomes: false,
   showTripBands: false,
   chartStyle: 'pie',
   trendsRange: '12M',

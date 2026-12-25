@@ -10,7 +10,6 @@ import { initTransactionList, renderTransactionList } from './transaction-list.j
 import { isScreenVisible } from './navigation.js';
 import { onRender } from './render.js';
 
-const incomeSmoothingDays = 14;
 const periodOffsets = { '1D': 0, '7D': 6, '30D': 29, '1YR': 364 };
 // Points currently drawn on the net change chart, read by the hover readout.
 let cashFlowData = null;
@@ -47,35 +46,19 @@ function renderBreakdowns() {
 
 // ---- Net change chart ----------------------------------------------------
 
-// Net change per day. With smoothing on, each income is spread over its date and the 13 days before
-// (except incomes that already have their own spread range).
+// Net change per day.
 function dailyNetTotals(chartEntries, startDate) {
   const totals = {};
-  const add = (key, amount) => { if (!startDate || key >= startDate) totals[key] = (totals[key] || 0) + amount; };
   chartEntries.forEach(entry => {
-    const amount = entry.type === 'income' ? Number(entry.amount) : -Number(entry.amount);
-    if (!state.smoothAllIncomes || entry.type !== 'income' || entry.isSpreadShare) { add(entry.transaction_date, amount); return; }
-    const day = parseDateKey(entry.transaction_date);
-    for (let offset = 0; offset < incomeSmoothingDays; offset += 1) {
-      add(toDateKey(day), amount / incomeSmoothingDays);
-      day.setDate(day.getDate() - 1);
-    }
+    const day = entry.transaction_date;
+    if (startDate && day < startDate) return;
+    totals[day] = (totals[day] || 0) + (entry.type === 'income' ? Number(entry.amount) : -Number(entry.amount));
   });
   return totals;
 }
 
-function cashFlowStartDate(chartEntries) {
-  const periodStart = selectedPeriodStart();
-  if (periodStart) return periodStart;
-  const firstEntry = chartEntries.map(entry => entry.transaction_date).sort()[0];
-  if (!state.smoothAllIncomes) return firstEntry;
-  // All-time with smoothing: start early enough to show the first income's spread.
-  const firstIncome = chartEntries.filter(entry => entry.type === 'income').map(entry => entry.transaction_date).sort()[0];
-  if (!firstIncome || firstIncome > firstEntry) return firstEntry;
-  const start = parseDateKey(firstIncome);
-  start.setDate(start.getDate() - (incomeSmoothingDays - 1));
-  return toDateKey(start);
-}
+// The start of the selected period, or the first entry for all time.
+const cashFlowStartDate = chartEntries => selectedPeriodStart() || chartEntries.map(entry => entry.transaction_date).sort()[0];
 
 function renderCashFlowChart() {
   const end = parseDateKey(todayKey());
