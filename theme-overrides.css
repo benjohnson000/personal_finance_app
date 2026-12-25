@@ -258,6 +258,9 @@ body.dark-mode .hero-card .period-selector button[aria-pressed="true"] {
   stroke-width: 1;
 }
 
+/* Solid fill with group opacity, so overlapping trips don't get darker. */
+#cash-flow-trips { fill: #adc0b5; opacity: 0.2; }
+
 .chart-readout {
   inset: 0;
   pointer-events: none;
@@ -293,6 +296,7 @@ body.dark-mode .hero-card .period-selector button[aria-pressed="true"] {
   font-size: 11px;
   gap: 1px;
   left: var(--x);
+  max-width: calc(50% - 12px);
   padding: 6px 10px;
   position: absolute;
   top: var(--plot-top);
@@ -303,6 +307,12 @@ body.dark-mode .hero-card .period-selector button[aria-pressed="true"] {
 .chart-tooltip.flip { transform: translateX(calc(-100% - 12px)); }
 .chart-tooltip-label { color: #718078; }
 .chart-tooltip-value { font-size: 14px; }
+
+.chart-tooltip-note {
+  color: #718078;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 /* Donut legends */
 .legend p { min-width: 0; }

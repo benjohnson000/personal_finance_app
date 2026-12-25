@@ -8,7 +8,8 @@ const keys = {
   legacyDarkMode: 'ledgerly-dark-mode',
   chartStyle: 'ledgerly-chart-style',
   smoothIncomes: 'ledgerly-smooth-all-incomes',
-  legacySmoothPaycheques: 'ledgerly-smooth-paycheques'
+  legacySmoothPaycheques: 'ledgerly-smooth-paycheques',
+  tripBands: 'ledgerly-trip-bands'
 };
 const themeColours = { light: '#f7f8f4', dark: '#101712' };
 const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
@@ -38,6 +39,12 @@ function setSmoothAllIncomes(enabled) {
   remove(keys.legacySmoothPaycheques);
 }
 
+function setShowTripBands(enabled) {
+  state.showTripBands = enabled;
+  $('#trip-bands-toggle').checked = enabled;
+  write(keys.tripBands, String(enabled));
+}
+
 function setChartStyle(style) {
   state.chartStyle = style === 'bars' ? 'bars' : 'pie';
   $('#chart-style-select').value = state.chartStyle;
@@ -53,4 +60,6 @@ export function initPreferences() {
   $$('input[name="theme"]').forEach(input => { input.onchange = () => setTheme(input.value); });
   setSmoothAllIncomes(read(keys.smoothIncomes) === 'true' || read(keys.legacySmoothPaycheques) === 'true');
   $('#smooth-all-incomes-toggle').onchange = event => { setSmoothAllIncomes(event.target.checked); renderAll(); };
+  setShowTripBands(read(keys.tripBands) === 'true');
+  $('#trip-bands-toggle').onchange = event => { setShowTripBands(event.target.checked); renderAll(); };
 }

@@ -95,6 +95,7 @@ export function cumulativeSeries(dailyTotals, startDate, endDate, toKey) {
 
 // Hover, touch and arrow-key readout for a chart. getData() returns
 // { coordinates, label(index), value(index) } or null when there's nothing to read.
+// An optional note(index) fills .chart-tooltip-note, which is hidden while it's empty.
 // For several lines, add dotYs(index): one y per .chart-dot, in order. A chart without a
 // .chart-tooltip can show the values elsewhere through onChange(index), which gets null on hide.
 export function attachChartReadout(chart, getData, { onChange } = {}) {
@@ -125,6 +126,9 @@ export function attachChartReadout(chart, getData, { onChange } = {}) {
       tooltip.classList.toggle('flip', left > chartBox.width / 2);
       readout.querySelector('.chart-tooltip-label').textContent = data.label(index);
       readout.querySelector('.chart-tooltip-value').textContent = data.value(index);
+      const note = readout.querySelector('.chart-tooltip-note');
+      note.textContent = data.note?.(index) || '';
+      note.hidden = !note.textContent;
     }
     onChange?.(index);
   };

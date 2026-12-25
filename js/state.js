@@ -24,6 +24,7 @@ export const state = {
   selectedPeriod: '30D',
   ledgerVisibleCount: ledgerInitialCount,
   smoothAllIncomes: false,
+  showTripBands: false,
   chartStyle: 'pie',
   trendsRange: '12M',
   tripsRange: '12M',

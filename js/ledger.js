@@ -4,6 +4,7 @@ import { state, periodLabels } from './state.js';
 import { attachChartReadout, breakdownTotals, chartScale, cumulativeSeries, renderBreakdown, seriesGeometry } from './charts.js';
 import { countedEntries } from './spread.js';
 import { hasMarkedCategories, needsWantsHtml, needsWantsTotals } from './needs-wants.js';
+import { tripBands, tripBandsHtml, tripNamesOn } from './trip-bands.js';
 import { openNewEntry } from './entry-form.js';
 import { initTransactionList, renderTransactionList } from './transaction-list.js';
 import { isScreenVisible } from './navigation.js';
@@ -85,6 +86,7 @@ function renderCashFlowChart() {
   const line = $('#cash-flow-line');
   const area = $('#cash-flow-area');
   const zeroLine = $('#cash-flow-zero-line');
+  const bands = $('#cash-flow-trips');
   const hasData = Object.keys(dailyTotals).length > 0;
   const visibility = hasData ? 'visible' : 'hidden';
   $('#cash-flow-total').textContent = signedCurrency(Object.values(dailyTotals).reduce((sum, amount) => sum + amount, 0), { plus: true });
@@ -93,6 +95,7 @@ function renderCashFlowChart() {
   chartReadout?.hide();
   if (!hasData) {
     cashFlowData = null;
+    bands.innerHTML = '';
     $('#cash-flow-start').textContent = '';
     $('#cash-flow-end').textContent = '';
     return;
@@ -104,11 +107,14 @@ function renderCashFlowChart() {
   area.setAttribute('d', geometry.area);
   const zeroY = scale.y(0).toFixed(1);
   Object.entries({ x1: '20', x2: '580', y1: zeroY, y2: zeroY }).forEach(([name, value]) => zeroLine.setAttribute(name, value));
+  bands.innerHTML = state.showTripBands ? tripBandsHtml(tripBands(state.trips, startDate, geometry.coordinates)) : '';
   const firstDay = parseDateKey(startDate);
+  const dayKeyAt = index => { const day = new Date(firstDay); day.setDate(day.getDate() + index); return toDateKey(day); };
   cashFlowData = {
     coordinates: geometry.coordinates,
-    label: index => { const day = new Date(firstDay); day.setDate(day.getDate() + index); return dateText(toDateKey(day)); },
-    value: index => signedCurrency(values[index], { plus: true })
+    label: index => dateText(dayKeyAt(index)),
+    value: index => signedCurrency(values[index], { plus: true }),
+    note: index => (state.showTripBands ? tripNamesOn(state.trips, dayKeyAt(index)) : '')
   };
   const formatDate = key => parseDateKey(key).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: state.selectedPeriod === 'ALL' ? 'numeric' : undefined });
   $('#cash-flow-start').textContent = formatDate(startDate);
