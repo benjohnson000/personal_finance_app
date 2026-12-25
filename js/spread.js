@@ -29,7 +29,7 @@ export function expandSpreads(entries) {
     if (!isSpread(entry)) return [entry];
     const days = daysBetween(entry.spread_start, entry.spread_end);
     const shares = dailyShares(entry.amount, days.length);
-    return days.map((day, index) => ({ ...entry, transaction_date: day, amount: shares[index], isSpreadShare: true }));
+    return days.map((day, index) => ({ ...entry, transaction_date: day, amount: shares[index] }));
   });
 }
 

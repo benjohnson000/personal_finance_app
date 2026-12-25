@@ -64,11 +64,11 @@
             </div>
           </div>
           <div class="cash-flow-chart" id="cash-flow-chart" tabindex="0" role="group" aria-label="Running net change chart. Use the left and right arrow keys to read values.">
-            <svg viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true"><path id="cash-flow-area"/><line id="cash-flow-zero-line"/><polyline id="cash-flow-line"/></svg>
+            <svg viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true"><g id="cash-flow-trips"/><path id="cash-flow-area"/><line id="cash-flow-zero-line"/><polyline id="cash-flow-line"/></svg>
             <div class="chart-readout" hidden>
               <span class="chart-guide"></span>
               <span class="chart-dot"></span>
-              <span class="chart-tooltip" aria-live="polite"><span class="chart-tooltip-label"></span><strong class="chart-tooltip-value"></strong></span>
+              <span class="chart-tooltip" aria-live="polite"><span class="chart-tooltip-label"></span><strong class="chart-tooltip-value"></strong><span class="chart-tooltip-note" hidden></span></span>
             </div>
             <p id="cash-flow-empty" hidden>No entries in this period.</p>
             <div class="cash-flow-labels" aria-hidden="true"><span id="cash-flow-start"></span><span id="cash-flow-end"></span></div>
@@ -237,23 +237,20 @@
               <label><input type="radio" name="theme" value="system" /><span>System</span></label>
             </fieldset>
             <div class="settings-divider"></div>
-            <div class="settings-heading">
-              <div>
-                <h2 id="chart-style-title">Breakdown charts</h2>
-                <p class="settings-note">How expense and income categories are shown on the Ledger.</p>
-              </div>
-              <select id="chart-style-select" aria-labelledby="chart-style-title">
-                <option value="pie">Pie charts</option>
-                <option value="bars">Bars</option>
-              </select>
-            </div>
+            <h2>Breakdown charts</h2>
+            <p class="settings-note" id="chart-style-note">How expense and income categories are shown on the Ledger.</p>
+            <fieldset class="segmented" aria-describedby="chart-style-note">
+              <legend class="visually-hidden">Breakdown charts</legend>
+              <label><input type="radio" name="chart-style" value="pie" /><span>Pie charts</span></label>
+              <label><input type="radio" name="chart-style" value="bars" /><span>Bars</span></label>
+            </fieldset>
             <div class="settings-divider"></div>
             <div class="settings-heading">
               <div>
-                <h2 id="smoothing-title">Smooth incomes</h2>
-                <p class="settings-note">Spread each income evenly across its date and the 13 days before it on the net change chart.</p>
+                <h2 id="trip-bands-title">Show trips on the chart</h2>
+                <p class="settings-note">Shade the days you were on a trip in grey on the net change chart. Trips need a start and an end date to appear.</p>
               </div>
-              <label class="theme-toggle"><span class="visually-hidden">Smooth incomes</span><input id="smooth-all-incomes-toggle" type="checkbox" role="switch" /><i></i></label>
+              <label class="theme-toggle"><span class="visually-hidden">Show trips on the chart</span><input id="trip-bands-toggle" type="checkbox" role="switch" /><i></i></label>
             </div>
           </section>
 

@@ -4,12 +4,12 @@ import { state, periodLabels } from './state.js';
 import { attachChartReadout, breakdownTotals, chartScale, cumulativeSeries, renderBreakdown, seriesGeometry } from './charts.js';
 import { countedEntries } from './spread.js';
 import { hasMarkedCategories, needsWantsHtml, needsWantsTotals } from './needs-wants.js';
+import { tripBands, tripBandsHtml, tripNamesOn } from './trip-bands.js';
 import { openNewEntry } from './entry-form.js';
 import { initTransactionList, renderTransactionList } from './transaction-list.js';
 import { isScreenVisible } from './navigation.js';
 import { onRender } from './render.js';
 
-const incomeSmoothingDays = 14;
 const periodOffsets = { '1D': 0, '7D': 6, '30D': 29, '1YR': 364 };
 // Points currently drawn on the net change chart, read by the hover readout.
 let cashFlowData = null;
@@ -46,35 +46,19 @@ function renderBreakdowns() {
 
 // ---- Net change chart ----------------------------------------------------
 
-// Net change per day. With smoothing on, each income is spread over its date and the 13 days before
-// (except incomes that already have their own spread range).
+// Net change per day.
 function dailyNetTotals(chartEntries, startDate) {
   const totals = {};
-  const add = (key, amount) => { if (!startDate || key >= startDate) totals[key] = (totals[key] || 0) + amount; };
   chartEntries.forEach(entry => {
-    const amount = entry.type === 'income' ? Number(entry.amount) : -Number(entry.amount);
-    if (!state.smoothAllIncomes || entry.type !== 'income' || entry.isSpreadShare) { add(entry.transaction_date, amount); return; }
-    const day = parseDateKey(entry.transaction_date);
-    for (let offset = 0; offset < incomeSmoothingDays; offset += 1) {
-      add(toDateKey(day), amount / incomeSmoothingDays);
-      day.setDate(day.getDate() - 1);
-    }
+    const day = entry.transaction_date;
+    if (startDate && day < startDate) return;
+    totals[day] = (totals[day] || 0) + (entry.type === 'income' ? Number(entry.amount) : -Number(entry.amount));
   });
   return totals;
 }
 
-function cashFlowStartDate(chartEntries) {
-  const periodStart = selectedPeriodStart();
-  if (periodStart) return periodStart;
-  const firstEntry = chartEntries.map(entry => entry.transaction_date).sort()[0];
-  if (!state.smoothAllIncomes) return firstEntry;
-  // All-time with smoothing: start early enough to show the first income's spread.
-  const firstIncome = chartEntries.filter(entry => entry.type === 'income').map(entry => entry.transaction_date).sort()[0];
-  if (!firstIncome || firstIncome > firstEntry) return firstEntry;
-  const start = parseDateKey(firstIncome);
-  start.setDate(start.getDate() - (incomeSmoothingDays - 1));
-  return toDateKey(start);
-}
+// The start of the selected period, or the first entry for all time.
+const cashFlowStartDate = chartEntries => selectedPeriodStart() || chartEntries.map(entry => entry.transaction_date).sort()[0];
 
 function renderCashFlowChart() {
   const end = parseDateKey(todayKey());
@@ -85,6 +69,7 @@ function renderCashFlowChart() {
   const line = $('#cash-flow-line');
   const area = $('#cash-flow-area');
   const zeroLine = $('#cash-flow-zero-line');
+  const bands = $('#cash-flow-trips');
   const hasData = Object.keys(dailyTotals).length > 0;
   const visibility = hasData ? 'visible' : 'hidden';
   $('#cash-flow-total').textContent = signedCurrency(Object.values(dailyTotals).reduce((sum, amount) => sum + amount, 0), { plus: true });
@@ -93,6 +78,7 @@ function renderCashFlowChart() {
   chartReadout?.hide();
   if (!hasData) {
     cashFlowData = null;
+    bands.innerHTML = '';
     $('#cash-flow-start').textContent = '';
     $('#cash-flow-end').textContent = '';
     return;
@@ -104,11 +90,14 @@ function renderCashFlowChart() {
   area.setAttribute('d', geometry.area);
   const zeroY = scale.y(0).toFixed(1);
   Object.entries({ x1: '20', x2: '580', y1: zeroY, y2: zeroY }).forEach(([name, value]) => zeroLine.setAttribute(name, value));
+  bands.innerHTML = state.showTripBands ? tripBandsHtml(tripBands(state.trips, startDate, geometry.coordinates)) : '';
   const firstDay = parseDateKey(startDate);
+  const dayKeyAt = index => { const day = new Date(firstDay); day.setDate(day.getDate() + index); return toDateKey(day); };
   cashFlowData = {
     coordinates: geometry.coordinates,
-    label: index => { const day = new Date(firstDay); day.setDate(day.getDate() + index); return dateText(toDateKey(day)); },
-    value: index => signedCurrency(values[index], { plus: true })
+    label: index => dateText(dayKeyAt(index)),
+    value: index => signedCurrency(values[index], { plus: true }),
+    note: index => (state.showTripBands ? tripNamesOn(state.trips, dayKeyAt(index)) : '')
   };
   const formatDate = key => parseDateKey(key).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: state.selectedPeriod === 'ALL' ? 'numeric' : undefined });
   $('#cash-flow-start').textContent = formatDate(startDate);
