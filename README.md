@@ -6,7 +6,7 @@ A personal income and expense tracker. It's a static site (plain HTML, CSS and J
 
 - **Welcome page** for signed-out visitors, with sign-in and create-account.
 - **Ledger:** your net change over 1D, 7D, 30D, YTD, 1Y or all time, with a chart you can hover, touch or arrow through for exact values. Expense and income breakdowns for the same period, and a transaction list grouped by day, with upcoming entries kept separate. Filter the list by category and by date (this month, last month, this year, last year or a custom range) to see the matching entries and their totals.
-- **Trends:** your average saved per month and savings rate over 6M, 12M, YTD or all time; income vs spending bars for each month; and which spending categories changed most last month, each with a sparkline and a tap-through monthly chart. An "Exclude trips" switch keeps one-off travel from skewing the picture.
+- **Trends:** your average saved, income and spending per month and your savings rate over 6M, 12M, YTD or all time; income vs spending bars for each month; and which spending categories changed most last month, each with a sparkline and a tap-through monthly chart. An "Exclude trips" switch keeps one-off travel from skewing the picture.
 - **Quick entry:** a large amount field that accepts sums such as `52.50 / 2` or `3 × 12.99`, with inline validation.
 - **Spread entries:** count one payment evenly across a date range, like a ski pass over the season. The ledger still lists it on the day you paid; charts, breakdowns and Trends count a share each day.
 - **Needs and wants:** mark each category as a need or a want in Settings to see your spending split in the Ledger's expense breakdown and as an average month in Trends.

@@ -22,12 +22,15 @@ const monthTitle = (month, current) => `${monthName(month.key)}${month.key === c
 
 function renderHero(summary) {
   $('#trends-range-label').textContent = rangeLabels[state.trendsRange].toUpperCase();
+  $('#trends-averages').hidden = !summary;
   if (!summary) {
     $('#trends-average').textContent = '—';
     $('#trends-rate').textContent = 'Averages start once you have a full month of entries.';
     return;
   }
   $('#trends-average').textContent = signedCurrency(summary.averageSaved, { plus: true });
+  $('#trends-average-income').textContent = currency(summary.averageIncome);
+  $('#trends-average-spending').textContent = currency(summary.averageSpending);
   const rate = summary.savingsRate;
   const rateText = rate === null ? 'No income recorded in these months.'
     : rate >= 0 ? `You keep ${Math.round(rate)}% of what you earn.`

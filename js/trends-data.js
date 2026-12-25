@@ -66,6 +66,8 @@ export function savingsSummary(completeTotals) {
   const income = completeTotals.reduce((sum, month) => sum + month.income, 0);
   const expense = completeTotals.reduce((sum, month) => sum + month.expense, 0);
   return {
+    averageIncome: income / completeTotals.length,
+    averageSpending: expense / completeTotals.length,
     averageSaved: (income - expense) / completeTotals.length,
     savingsRate: income > 0 ? ((income - expense) / income) * 100 : null,
     months: completeTotals.length

@@ -648,6 +648,17 @@ body.dark-mode .modal .amount-input input {
   letter-spacing: 0;
 }
 
+.hero-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 16px 0;
+}
+
+.hero-stats div { display: grid; gap: 4px; }
+.hero-stats dt { color: #adc0b5; font-size: 12px; }
+.hero-stats dd { margin: 0; color: #fff; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
 .hero-note {
   color: #adc0b5;
   font-size: 14px;
@@ -915,12 +926,12 @@ body.dark-mode .modal .amount-input input {
 .inline-input { display: flex; gap: 8px; }
 
 /* Loading: hide figures and lists instead of flashing $0.00 or "No entries" */
-.shell .hero-figure, .shell .hero-note, .shell .cash-flow-chart, .shell .donut strong, .shell .legend,
+.shell .hero-figure, .shell .hero-stats, .shell .hero-note, .shell .cash-flow-chart, .shell .donut strong, .shell .legend,
 .shell .entry-list, .shell .month-chart, .shell .month-readout, .shell .change-list, .shell .trip-list {
   transition: opacity 0.2s;
 }
 
-.shell[aria-busy="true"] .hero-figure, .shell[aria-busy="true"] .hero-note,
+.shell[aria-busy="true"] .hero-figure, .shell[aria-busy="true"] .hero-stats, .shell[aria-busy="true"] .hero-note,
 .shell[aria-busy="true"] .cash-flow-chart, .shell[aria-busy="true"] .donut strong,
 .shell[aria-busy="true"] .legend, .shell[aria-busy="true"] .entry-list,
 .shell[aria-busy="true"] .month-chart, .shell[aria-busy="true"] .month-readout,
