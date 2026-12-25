@@ -237,16 +237,13 @@
               <label><input type="radio" name="theme" value="system" /><span>System</span></label>
             </fieldset>
             <div class="settings-divider"></div>
-            <div class="settings-heading">
-              <div>
-                <h2 id="chart-style-title">Breakdown charts</h2>
-                <p class="settings-note">How expense and income categories are shown on the Ledger.</p>
-              </div>
-              <select id="chart-style-select" aria-labelledby="chart-style-title">
-                <option value="pie">Pie charts</option>
-                <option value="bars">Bars</option>
-              </select>
-            </div>
+            <h2>Breakdown charts</h2>
+            <p class="settings-note" id="chart-style-note">How expense and income categories are shown on the Ledger.</p>
+            <fieldset class="segmented" aria-describedby="chart-style-note">
+              <legend class="visually-hidden">Breakdown charts</legend>
+              <label><input type="radio" name="chart-style" value="pie" /><span>Pie charts</span></label>
+              <label><input type="radio" name="chart-style" value="bars" /><span>Bars</span></label>
+            </fieldset>
             <div class="settings-divider"></div>
             <div class="settings-heading">
               <div>

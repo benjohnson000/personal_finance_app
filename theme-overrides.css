@@ -837,6 +837,7 @@ body.dark-mode .modal .amount-input input {
 .settings-grid .settings-note { margin: 6px 0 16px; }
 .settings-heading .settings-note { margin-bottom: 0; }
 .settings-divider { margin: 22px 0; }
+.settings-grid .settings-divider + h2 { margin-bottom: 0; }
 
 .account-row {
   align-items: center;
@@ -1103,16 +1104,6 @@ body.dark-mode .modal .amount-input input {
 
 /* Breakdown bars on the Ledger */
 .breakdown-bars { flex: 1; min-width: 0; width: 100%; }
-#chart-style-select {
-  background: var(--field-bg);
-  border: 1px solid var(--field-border);
-  border-radius: 8px;
-  color: var(--ink);
-  flex: none;
-  font: inherit;
-  font-size: 12px;
-  padding: 7px 26px 7px 9px;
-}
 
 /* Category over time (Trends) */
 .trends-flow { margin-top: 17px; }

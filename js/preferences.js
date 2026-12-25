@@ -38,13 +38,13 @@ function setShowTripBands(enabled) {
 
 function setChartStyle(style) {
   state.chartStyle = style === 'bars' ? 'bars' : 'pie';
-  $('#chart-style-select').value = state.chartStyle;
+  $$('input[name="chart-style"]').forEach(input => { input.checked = input.value === state.chartStyle; });
   write(keys.chartStyle, state.chartStyle);
 }
 
 export function initPreferences() {
   setChartStyle(read(keys.chartStyle));
-  $('#chart-style-select').onchange = event => { setChartStyle(event.target.value); renderAll(); };
+  $$('input[name="chart-style"]').forEach(input => { input.onchange = () => { setChartStyle(input.value); renderAll(); }; });
   // Older versions stored only a dark-mode on/off flag.
   setTheme(read(keys.theme) || (read(keys.legacyDarkMode) === 'true' ? 'dark' : 'system'));
   systemDark.addEventListener('change', applyTheme);
