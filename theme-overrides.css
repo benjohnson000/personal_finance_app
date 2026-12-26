@@ -769,6 +769,16 @@ body.dark-mode .modal .amount-input input {
 
 .change-list { margin-top: 10px; }
 
+.change-heading {
+  color: var(--muted);
+  font: 700 11px 'DM Sans', sans-serif;
+  letter-spacing: 0.6px;
+  margin: 18px 0 4px;
+  text-transform: uppercase;
+}
+
+.change-heading:not(:first-child) { margin-top: 28px; }
+
 .change-row {
   align-items: center;
   background: transparent;

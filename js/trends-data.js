@@ -50,11 +50,11 @@ export function trendMonths(range, entries) {
   return { complete, current, all: [...complete, current] };
 }
 
-// Income, spending and net for each month key, optionally for one expense category.
-export function monthlyTotals(entries, monthKeys, category = null) {
+// Income, spending and net for each month key, optionally for one category of one type ({ type, category }).
+export function monthlyTotals(entries, monthKeys, only = null) {
   const byMonth = Object.fromEntries(monthKeys.map(key => [key, { income: 0, expense: 0 }]));
   entries.forEach(entry => {
-    if (category && (entry.type !== 'expense' || entry.category !== category)) return;
+    if (only && (entry.type !== only.type || entry.category !== only.category)) return;
     const month = byMonth[entry.transaction_date.slice(0, 7)];
     if (month) month[entry.type] += Number(entry.amount);
   });
@@ -74,15 +74,15 @@ export function savingsSummary(completeTotals) {
   };
 }
 
-// For each expense category: last complete month against the average of the complete months before it.
+// For each category of one type ('expense' or 'income'): last complete month against the average of the complete months before it.
 // Sorted by the biggest change in dollars, so the most meaningful moves come first.
-export function categoryChanges(entries, completeKeys) {
+export function categoryChanges(entries, completeKeys, type) {
   if (!completeKeys.length) return [];
   const keys = new Set(completeKeys);
   const byCategory = {};
   entries.forEach(entry => {
     const month = entry.transaction_date.slice(0, 7);
-    if (entry.type !== 'expense' || !keys.has(month)) return;
+    if (entry.type !== type || !keys.has(month)) return;
     byCategory[entry.category] ||= Object.fromEntries(completeKeys.map(key => [key, 0]));
     byCategory[entry.category][month] += Number(entry.amount);
   });
@@ -92,7 +92,7 @@ export function categoryChanges(entries, completeKeys) {
     const earlier = series.slice(0, -1);
     const usual = earlier.length ? earlier.reduce((sum, value) => sum + value, 0) / earlier.length : null;
     const change = usual ? ((last - usual) / usual) * 100 : null;
-    return { category, series, last, usual, change, difference: usual === null ? 0 : last - usual };
+    return { type, category, series, last, usual, change, difference: usual === null ? 0 : last - usual };
   }).sort((left, right) => Math.abs(right.difference) - Math.abs(left.difference) || right.last - left.last);
 }
 
