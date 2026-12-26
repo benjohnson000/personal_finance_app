@@ -314,6 +314,17 @@ body.dark-mode .hero-card .period-selector button[aria-pressed="true"] {
   text-overflow: ellipsis;
 }
 
+/* Donut centre: equal outer rows keep the total in the exact middle, with its label just above */
+.donut span {
+  align-items: end;
+  grid-template-rows: 1fr auto 1fr;
+}
+
+.donut strong {
+  line-height: 1.2;
+  margin-top: 0;
+}
+
 /* Donut legends */
 .legend p { min-width: 0; }
 
