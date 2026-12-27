@@ -64,7 +64,7 @@
             </div>
           </div>
           <div class="cash-flow-chart" id="cash-flow-chart" tabindex="0" role="group" aria-label="Running net change chart. Use the left and right arrow keys to read values.">
-            <svg viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true"><g id="cash-flow-trips"/><path id="cash-flow-area"/><line id="cash-flow-zero-line"/><polyline id="cash-flow-line"/></svg>
+            <svg viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true"><clipPath id="cash-flow-clip"><path id="cash-flow-clip-area"/></clipPath><path id="cash-flow-area"/><g id="cash-flow-trips" clip-path="url(#cash-flow-clip)"/><line id="cash-flow-zero-line"/><polyline id="cash-flow-line"/></svg>
             <div class="chart-readout" hidden>
               <span class="chart-guide"></span>
               <span class="chart-dot"></span>

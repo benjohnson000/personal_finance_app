@@ -88,6 +88,8 @@ function renderCashFlowChart() {
   const geometry = seriesGeometry(values, scale);
   line.setAttribute('points', geometry.points);
   area.setAttribute('d', geometry.area);
+  // Trip bands only show inside the shaded area under the line.
+  $('#cash-flow-clip-area').setAttribute('d', geometry.area);
   const zeroY = scale.y(0).toFixed(1);
   Object.entries({ x1: '20', x2: '580', y1: zeroY, y2: zeroY }).forEach(([name, value]) => zeroLine.setAttribute(name, value));
   bands.innerHTML = state.showTripBands ? tripBandsHtml(tripBands(state.trips, startDate, geometry.coordinates)) : '';
