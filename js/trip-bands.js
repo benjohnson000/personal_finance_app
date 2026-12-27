@@ -1,4 +1,5 @@
-// Grey bands behind the net change chart on the days that fall within a trip.
+// Grey bands under the net change line on the days that fall within a trip. The chart clips them
+// to its shaded area (#cash-flow-clip).
 // Trips need both a start and an end date to be marked.
 import { parseDateKey } from './utils.js';
 
